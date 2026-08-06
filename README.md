@@ -7,8 +7,13 @@ You define facts, goals, constraints, permissions, and feedback. The agent is re
 for discovery, deduplication, verification, analysis, change tracking, and evidence-backed
 reports. It never submits applications or contacts recruiters automatically.
 
+The normal user interface is a conversation inside a ChatGPT/Codex project rooted at this
+repository. The agent conducts onboarding, confirms each stage, and uses the CLI as its
+deterministic tool surface. Humans should not need to orchestrate routine CLI commands.
+
 Chinese user guide: [README.zh-CN.md](README.zh-CN.md)  
 Human control plane: [docs/control-plane.zh-CN.md](docs/control-plane.zh-CN.md)
+Chat workflow: [docs/chat-workflow.zh-CN.md](docs/chat-workflow.zh-CN.md)
 
 ## Current status
 
@@ -21,11 +26,12 @@ Network collection, the background runner, semantic analysis, notifications, and
 dynamic dashboard are not implemented yet. `start --dry-run` validates the control plane
 without accessing job sources.
 
-## Quick start
+## Developer and diagnostic quick start
 
 ```bash
 uv sync --extra dev
 uv run agent-job-radar init
+uv run agent-job-radar workspace status --json
 uv run agent-job-radar doctor
 uv run agent-job-radar start --dry-run
 uv run agent-job-radar agent status
@@ -48,4 +54,3 @@ uv run python scripts/pii_guard.py
 
 Licensed under Apache-2.0. Design influences are documented in
 [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
-

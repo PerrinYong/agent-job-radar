@@ -7,7 +7,8 @@ Human-facing behavior and control semantics are defined in
 implementation boundary and must not broaden that product contract.
 
 ```text
-CLI
+ChatGPT/Codex conversation
+  -> CLI / future MCP
   -> Application services
      -> Local durable runtime
         -> Policy / tool registry

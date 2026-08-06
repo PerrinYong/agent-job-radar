@@ -80,9 +80,39 @@ SQLite / Snapshot / Evidence                     本地事实与历史
 
 这个结构的目的不是“多分几层”，而是保证 Agent 可以更换，事实、权限和审计仍然成立。
 
-## 5. 三个日常命令
+## 5. 常规入口：ChatGPT/Codex 项目内对话
 
-产品的目标使用方式只有三个入口：
+使用者不需要把求职任务翻译成 CLI。常规流程是：
+
+1. 以当前仓库根目录创建 Codex 项目；
+2. 在对应的 ChatGPT 项目中开启会话；
+3. 用自然语言表达目标、事实、约束、授权和反馈；
+4. Agent 读取项目规则，将私人数据写到仓库外，通过 CLI 驱动确定性能力；
+5. Agent 在每个阶段汇报结果、证据、未知项和下一步。
+
+第一次只需说：
+
+```text
+初始化我的 Agent Job Radar。按阶段问我，每阶段确认后再保存。
+```
+
+Agent 应按以下阶段推进并持久化确认状态：
+
+```text
+privacy → profile → targets → constraints → sources → policy → review
+```
+
+完整交互规则见 [ChatGPT/Codex 会话工作流](chat-workflow.zh-CN.md)。
+
+### 关于“本地优先”的准确含义
+
+画像、配置、数据库和报告默认持久化在本机仓库外；但你在 ChatGPT/Codex 会话中输入的
+内容会按所使用模型服务和账户的数据策略处理。**本地文件不等于对话从未离开本机。**
+高度敏感字段应避免输入，或改用满足自身隐私要求的模型 Provider／本地模型。
+
+## 6. CLI 是 Agent 工具，不是主要用户界面
+
+Agent 背后的基础控制仍保持三个动作：
 
 ```bash
 agent-job-radar init
@@ -90,13 +120,21 @@ agent-job-radar start
 agent-job-radar open
 ```
 
-- `init`：建立私有画像、目标、约束、来源和权限；
+- `init`：建立空的私有工作区和控制状态；
 - `start`：创建或恢复长期 Goal，让 Agent 按计划持续运行；
 - `open`：查看运行状态、证据、岗位、变化和待审批事项。
 
-这是目标体验。当前 v0.1 只完整实现控制面骨架，实际可执行流程见下一节。
+此外，Agent 使用结构化命令判断对话进度，而不读取或回显全部个人内容：
 
-## 6. 当前 v0.1 的实际操作
+```bash
+agent-job-radar workspace status --json
+agent-job-radar onboarding status --json
+agent-job-radar onboarding confirm <stage>
+```
+
+`confirm` 只能在用户明确确认对应阶段后调用。
+
+## 7. 当前 v0.1 的实际操作
 
 ### 第一步：初始化
 
@@ -116,8 +154,9 @@ state/agent-job-radar.sqlite 运行状态与审计
 reports/                    本地报告
 ```
 
-当前版本尚无对话式初始化向导，需要直接编辑这些 YAML；后续 `init` 会让 Agent 通过
-简历或对话生成候选草稿，并要求你确认后再保存。
+当前版本由 ChatGPT/Codex 中的外部 Agent 按 `AGENTS.md` 进行对话式初始化。Agent
+暂时仍需更新私有工作区中的 YAML，再用 Schema、`doctor` 和 onboarding 状态命令
+校验与记录确认；内置模型运行时尚未接管这段对话。
 
 ### 第二步：检查环境
 
@@ -153,7 +192,7 @@ uv run agent-job-radar open
 `pause` 停止后续运行但保留状态；`resume` 恢复 Goal；当前 `open` 打开最新本地运行
 报告，动态看板尚未实现。
 
-## 7. 如何让 Codex 等外部 Agent 帮你操作
+## 8. Agent 如何执行会话任务
 
 外部 Agent 是操作入口，不是权限捷径。它应先读根目录的 `AGENTS.md`，再通过 CLI
 或未来的 MCP 调用系统，不能直接修改 SQLite，也不能绕过 Policy。
@@ -162,10 +201,10 @@ uv run agent-job-radar open
 
 ```text
 请先阅读 AGENTS.md 和 docs/control-plane.zh-CN.md。
-帮我初始化并检查 Agent Job Radar。
-个人数据只能写入仓库外的私有工作区；先说明将读取和写入什么。
-先运行 doctor 和 start --dry-run，不访问未授权来源，不执行任何外部动作。
-最后报告 Goal、Run、checkpoint、未知项和下一步。
+帮我初始化 Agent Job Radar。每次只询问当前阶段必要的信息，
+区分“已确认、建议、未知”，先展示摘要并等待我确认，再写入私有工作区。
+不要把个人数据写进仓库，不访问未授权来源，不执行任何外部动作。
+完成后运行 doctor 和 start --dry-run，报告 Goal、Run、checkpoint 和下一步。
 ```
 
 当真实采集能力接入后，可以把任务表达为长期目标，而不是一组网站操作：
@@ -177,7 +216,7 @@ uv run agent-job-radar open
 不要投递、发信或联系任何人。
 ```
 
-## 8. 如何判断 Agent 是否值得信任
+## 9. 如何判断 Agent 是否值得信任
 
 检查五件事即可：
 
@@ -189,7 +228,7 @@ uv run agent-job-radar open
 
 只给结论、不给证据的推荐，不应进入最终报告。
 
-## 9. 如何纠偏或停止
+## 10. 如何纠偏或停止
 
 - 结果方向不对：修改目标或软偏好；
 - 明显违反底线：补充硬约束，并要求历史岗位重新评分；

@@ -25,6 +25,13 @@ private-workspace/
 profile/candidate.yaml
 profile/resume.md
 state/*.sqlite*
+/state/onboarding.yaml
+/config/constraints.yaml
+/config/notifications.yaml
+/config/policy.yaml
+/config/scoring.yaml
+/config/sources.yaml
+/config/targets.yaml
 snapshots/
 imports/
 reports/private/
@@ -36,4 +43,3 @@ cache/
 .vscode/
 .DS_Store
 Thumbs.db
-

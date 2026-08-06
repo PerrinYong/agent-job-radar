@@ -9,3 +9,8 @@ Secrets do not belong in YAML or SQLite. A future secret provider will use the o
 system keyring. Traces store identifiers and structured metadata by default, not resumes
 or raw job descriptions.
 
+"Local-first" describes file persistence, not the transport policy of an external model
+provider. Information typed into a ChatGPT/Codex conversation is handled under that
+service and account's data controls. Conversational onboarding must disclose this before
+collecting profile data, minimize sensitive fields, and offer a compatible local-model
+path when stronger locality is required.

@@ -7,6 +7,33 @@
 你负责定义事实、目标、边界和权限；Agent 负责持续发现、去重、核验、分析、追踪
 变化并生成报告。系统不自动投递，也不自动联系招聘者。
 
+**常规入口是 ChatGPT/Codex 项目中的会话，不是终端。** 将当前仓库根目录设为
+Codex 项目根目录，然后通过对话完成个人信息填写、配置确认、任务启动和结果反馈。
+CLI 是 Agent 背后的确定性执行接口，也是开发和故障排查入口。
+
+## 常规使用
+
+1. 克隆仓库，用当前仓库根目录创建 Codex 项目；
+2. 在 ChatGPT 项目中开启一个会话；
+3. 对 Agent 说：
+
+```text
+初始化我的 Agent Job Radar。请按项目约定分阶段询问，
+个人数据只写入仓库外的私有工作区，每一阶段经我确认后再保存。
+```
+
+Agent 应依次完成隐私确认、画像、目标、约束、来源、权限和最终复核。以后可以直接说：
+
+```text
+启动我的长期求职雷达。
+立即执行一轮，并解释本轮计划。
+查看最近值得关注的岗位和证据。
+这个岗位不合适，原因是工作制度；请用于后续排序。
+暂停所有自动任务。
+```
+
+详细会话协议见 [ChatGPT/Codex 会话工作流](docs/chat-workflow.zh-CN.md)。
+
 ## 一分钟理解
 
 | 你控制 | Agent 自动完成 | Agent 不会做 |
@@ -43,13 +70,15 @@ checkpoint、运行报告、CLI、隐私检查和审计记录。
 看板。因此当前的 `start --dry-run` 验证的是控制面，不会抓取岗位。路线图能力不会被
 描述成现成功能。
 
-## 开始使用
+## 开发和诊断
 
 要求：Python 3.12+、`uv`。
 
 ```bash
 uv sync --extra dev
 uv run agent-job-radar init
+uv run agent-job-radar workspace status --json
+uv run agent-job-radar onboarding status --json
 uv run agent-job-radar start --dry-run
 uv run agent-job-radar agent status
 uv run agent-job-radar doctor
@@ -62,8 +91,8 @@ uv run agent-job-radar doctor
 ## 文档入口
 
 - 使用者：[人类控制面](docs/control-plane.zh-CN.md)
+- 会话入口：[ChatGPT/Codex 会话工作流](docs/chat-workflow.zh-CN.md)
 - Agent：[Agent 操作契约](AGENTS.md)
 - 开发者：[已实现架构](docs/development/architecture.md)
 - 隐私：[数据边界](docs/privacy/data-boundary.md)
 - 安全：[SECURITY.md](SECURITY.md)
-

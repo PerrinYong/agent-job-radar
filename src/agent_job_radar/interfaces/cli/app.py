@@ -6,9 +6,11 @@ import typer
 
 from agent_job_radar import __version__
 from agent_job_radar.application.control import ControlService
+from agent_job_radar.application.conversation import OnboardingService, get_workspace_summary
 from agent_job_radar.application.doctor import run_doctor
 from agent_job_radar.application.onboarding import initialize_application
 from agent_job_radar.domain.goal import GoalStatus
+from agent_job_radar.domain.onboarding import OnboardingStage
 from agent_job_radar.domain.run import RunTrigger
 from agent_job_radar.infrastructure.workspace import UnsafeWorkspaceError
 
@@ -20,9 +22,13 @@ app = typer.Typer(
 agent_app = typer.Typer(help="Inspect and control the durable Agent Goal.")
 run_app = typer.Typer(help="Run control-plane wake-ups.")
 source_app = typer.Typer(help="Inspect configured source contracts.")
+workspace_app = typer.Typer(help="Inspect sanitized private-workspace state for an Agent.")
+onboarding_app = typer.Typer(help="Persist conversational onboarding confirmations.")
 app.add_typer(agent_app, name="agent")
 app.add_typer(run_app, name="run")
 app.add_typer(source_app, name="source")
+app.add_typer(workspace_app, name="workspace")
+app.add_typer(onboarding_app, name="onboarding")
 
 WorkspaceOption = Annotated[
     Path | None,
@@ -190,6 +196,62 @@ def source_list_command(workspace: WorkspaceOption = None) -> None:
     config = load_app_config(paths.root)
     for source_id in config.sources.enabled:
         typer.echo(f"{source_id}\tconfigured (adapter pending Milestone 1)")
+
+
+@workspace_app.command("status")
+def workspace_status_command(
+    workspace: WorkspaceOption = None,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Emit structured output for an external Agent.")
+    ] = False,
+) -> None:
+    """Show completion counts and control state without profile values."""
+    summary = get_workspace_summary(workspace)
+    if json_output:
+        typer.echo(summary.model_dump_json(indent=2))
+        return
+    typer.echo(f"Onboarding: {summary.onboarding_stage.value}")
+    typer.echo(f"Complete: {str(summary.onboarding_complete).lower()}")
+    typer.echo(f"Profile facts: {sum(summary.profile_fact_counts.values())}")
+    typer.echo(f"Target roles: {summary.target_counts['role_families']}")
+    typer.echo(f"Hard constraints: {summary.constraint_counts['hard']}")
+    typer.echo(f"Enabled sources: {summary.enabled_source_count}")
+    typer.echo(f"Goal: {summary.goal_status or 'not created'}")
+    typer.echo(f"Next action: {summary.next_action}")
+
+
+@onboarding_app.command("status")
+def onboarding_status_command(
+    workspace: WorkspaceOption = None,
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Show the persisted stage of conversational initialization."""
+    state = OnboardingService(workspace).load()
+    if json_output:
+        typer.echo(state.model_dump_json(indent=2))
+        return
+    typer.echo(f"Current stage: {state.current_stage.value}")
+    typer.echo(
+        "Confirmed: "
+        + (", ".join(stage.value for stage in state.completed_stages) or "none")
+    )
+    typer.echo(f"Complete: {str(state.is_complete).lower()}")
+
+
+@onboarding_app.command("confirm")
+def onboarding_confirm_command(
+    stage: Annotated[OnboardingStage, typer.Argument(help="Stage explicitly confirmed by user.")],
+    workspace: WorkspaceOption = None,
+) -> None:
+    """Record user confirmation; the Agent must not call this speculatively."""
+    try:
+        state = OnboardingService(workspace).confirm(stage)
+    except ValueError as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Confirmed: {stage.value}")
+    typer.echo(f"Next stage: {state.current_stage.value}")
+    typer.echo(f"Onboarding complete: {str(state.is_complete).lower()}")
 
 
 @app.command("open")
