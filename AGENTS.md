@@ -41,6 +41,9 @@ The CLI is the Agent's deterministic tool surface, not a prerequisite the human 
 - Generate and persist the report before attempting any notification.
 - Notification configuration belongs only in the external private workspace.
 - Store only environment-variable names in configuration; never persist secret values.
+- Treat SMTP authorization codes, bot tokens, and full webhook URLs as secrets.
+- "WeChat notification" means an official WeCom group webhook; never automate a personal
+  WeChat account through simulated login or undocumented protocols.
 - Do not run `notification test` unless the user explicitly requests a real test message.
 - Treat each provider as failure-isolated and report status without raw exception text.
 - Windows Task Scheduler invokes `run once --trigger schedule`; it is only a wake-up mechanism.

@@ -19,7 +19,7 @@ class NotificationChannelBase(BaseModel):
 
 
 class SmtpChannelConfig(NotificationChannelBase):
-    type: Literal["gmail_smtp", "outlook_smtp", "smtp"]
+    type: Literal["gmail_smtp", "outlook_smtp", "netease_163_smtp", "smtp"]
     host: str | None = None
     port: int | None = Field(default=None, ge=1, le=65535)
     security: SmtpSecurity = SmtpSecurity.STARTTLS
@@ -30,6 +30,14 @@ class SmtpChannelConfig(NotificationChannelBase):
     to_addresses: list[str] = Field(min_length=1)
     timeout_seconds: float = Field(default=20, gt=0, le=120)
 
+    @model_validator(mode="before")
+    @classmethod
+    def default_netease_security(cls, data: object) -> object:
+        if isinstance(data, dict) and data.get("type") == "netease_163_smtp":
+            data = dict(data)
+            data.setdefault("security", SmtpSecurity.SSL)
+        return data
+
     @model_validator(mode="after")
     def validate_custom_host(self) -> "SmtpChannelConfig":
         if self.type == "smtp" and not self.host:
@@ -38,7 +46,9 @@ class SmtpChannelConfig(NotificationChannelBase):
         if any("@" not in address for address in addresses):
             raise ValueError("SMTP addresses must contain @")
         if self.type != "smtp" and not self.authentication_required:
-            raise ValueError("Gmail and Outlook SMTP require authentication")
+            raise ValueError("SMTP presets require authentication")
+        if self.type == "netease_163_smtp" and self.security is not SmtpSecurity.SSL:
+            raise ValueError("NetEase 163 SMTP preset requires SSL")
         return self
 
     @property
@@ -47,6 +57,8 @@ class SmtpChannelConfig(NotificationChannelBase):
             return "smtp.gmail.com"
         if self.type == "outlook_smtp":
             return "smtp.office365.com"
+        if self.type == "netease_163_smtp":
+            return "smtp.163.com"
         assert self.host is not None
         return self.host
 
@@ -63,6 +75,12 @@ class FeishuChannelConfig(NotificationChannelBase):
     timeout_seconds: float = Field(default=20, gt=0, le=120)
 
 
+class WeComChannelConfig(NotificationChannelBase):
+    type: Literal["wecom"]
+    webhook_url_env: str = "AGENT_JOB_RADAR_WECOM_WEBHOOK_URL"
+    timeout_seconds: float = Field(default=20, gt=0, le=120)
+
+
 class TelegramChannelConfig(NotificationChannelBase):
     type: Literal["telegram"]
     bot_token_env: str = "AGENT_JOB_RADAR_TELEGRAM_BOT_TOKEN"
@@ -71,7 +89,7 @@ class TelegramChannelConfig(NotificationChannelBase):
 
 
 NotificationChannelConfig = Annotated[
-    SmtpChannelConfig | FeishuChannelConfig | TelegramChannelConfig,
+    SmtpChannelConfig | FeishuChannelConfig | WeComChannelConfig | TelegramChannelConfig,
     Field(discriminator="type"),
 ]
 

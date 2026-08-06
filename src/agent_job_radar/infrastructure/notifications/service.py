@@ -8,6 +8,7 @@ from agent_job_radar.config.notifications import (
     NotificationConfig,
     SmtpChannelConfig,
     TelegramChannelConfig,
+    WeComChannelConfig,
 )
 from agent_job_radar.infrastructure.notifications.base import (
     DeliveryResult,
@@ -18,6 +19,7 @@ from agent_job_radar.infrastructure.notifications.smtp import SmtpNotificationPr
 from agent_job_radar.infrastructure.notifications.webhooks import (
     FeishuNotificationProvider,
     TelegramNotificationProvider,
+    WeComNotificationProvider,
 )
 
 
@@ -39,6 +41,8 @@ class NotificationService:
                 provider = SmtpNotificationProvider(channel, self.environ)
             elif isinstance(channel, FeishuChannelConfig):
                 provider = FeishuNotificationProvider(channel, self.environ, http_client)
+            elif isinstance(channel, WeComChannelConfig):
+                provider = WeComNotificationProvider(channel, self.environ, http_client)
             elif isinstance(channel, TelegramChannelConfig):
                 provider = TelegramNotificationProvider(channel, self.environ, http_client)
             else:  # pragma: no cover - discriminated schema prevents this

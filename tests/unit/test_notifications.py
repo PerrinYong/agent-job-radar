@@ -1,20 +1,30 @@
 import asyncio
+import json
 import smtplib
 from email.message import EmailMessage
 
+import httpx
 import pytest
 
 from agent_job_radar.config.notifications import (
     FeishuChannelConfig,
     NotificationConfig,
     SmtpChannelConfig,
+    SmtpSecurity,
+    WeComChannelConfig,
 )
-from agent_job_radar.infrastructure.notifications.base import NotificationMessage
+from agent_job_radar.infrastructure.notifications.base import (
+    DeliveryResult,
+    NotificationMessage,
+)
 from agent_job_radar.infrastructure.notifications.smtp import SmtpNotificationProvider
-from agent_job_radar.infrastructure.notifications.webhooks import FeishuNotificationProvider
+from agent_job_radar.infrastructure.notifications.webhooks import (
+    FeishuNotificationProvider,
+    WeComNotificationProvider,
+)
 
 
-def test_gmail_and_outlook_presets_use_documented_hosts() -> None:
+def test_smtp_presets_use_documented_hosts_and_secure_defaults() -> None:
     gmail = SmtpChannelConfig(
         id="gmail",
         type="gmail_smtp",
@@ -27,11 +37,31 @@ def test_gmail_and_outlook_presets_use_documented_hosts() -> None:
         from_address="sender@example.com",
         to_addresses=["recipient@example.com"],
     )
+    netease = SmtpChannelConfig(
+        id="netease",
+        type="netease_163_smtp",
+        from_address="sender@example.com",
+        to_addresses=["recipient@example.com"],
+    )
 
     assert gmail.resolved_host == "smtp.gmail.com"
     assert gmail.resolved_port == 587
     assert outlook.resolved_host == "smtp.office365.com"
     assert outlook.resolved_port == 587
+    assert netease.resolved_host == "smtp.163.com"
+    assert netease.security is SmtpSecurity.SSL
+    assert netease.resolved_port == 465
+
+
+def test_netease_preset_rejects_starttls() -> None:
+    with pytest.raises(ValueError, match="NetEase 163 SMTP preset requires SSL"):
+        SmtpChannelConfig(
+            id="netease",
+            type="netease_163_smtp",
+            security="starttls",
+            from_address="sender@example.com",
+            to_addresses=["recipient@example.com"],
+        )
 
 
 def test_smtp_provider_sends_plain_and_html_message(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,6 +138,52 @@ def test_feishu_provider_rejects_nonofficial_webhook_host() -> None:
     channel = FeishuChannelConfig(id="feishu", type="feishu", webhook_url_env="HOOK")
     provider = FeishuNotificationProvider(
         channel, {"HOOK": "https://example.com/not-an-official-hook"}
+    )
+    message = NotificationMessage(
+        run_id="run_synthetic",
+        subject="Synthetic",
+        text_body="Synthetic",
+        report_path="synthetic.md",
+    )
+
+    result = asyncio.run(provider.send(message))
+
+    assert not result.success
+    assert result.error_code == "invalid_endpoint"
+
+
+def test_wecom_provider_sends_to_official_endpoint_and_limits_utf8_bytes() -> None:
+    webhook = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=synthetic"
+    channel = WeComChannelConfig(id="wecom", type="wecom", webhook_url_env="HOOK")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == webhook
+        payload = json.loads(request.content)
+        assert payload["msgtype"] == "text"
+        assert len(payload["text"]["content"].encode("utf-8")) <= 2048
+        return httpx.Response(200, json={"errcode": 0, "errmsg": "ok"})
+
+    async def execute() -> DeliveryResult:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            provider = WeComNotificationProvider(channel, {"HOOK": webhook}, client)
+            message = NotificationMessage(
+                run_id="run_synthetic",
+                subject="Synthetic",
+                text_body="求职报告" * 1000,
+                report_path="synthetic.md",
+            )
+            return await provider.send(message)
+
+    result = asyncio.run(execute())
+
+    assert result.success
+
+
+def test_wecom_provider_rejects_nonofficial_webhook_endpoint() -> None:
+    channel = WeComChannelConfig(id="wecom", type="wecom", webhook_url_env="HOOK")
+    provider = WeComNotificationProvider(
+        channel,
+        {"HOOK": "https://qyapi.weixin.qq.com/cgi-bin/other/send?key=synthetic"},
     )
     message = NotificationMessage(
         run_id="run_synthetic",

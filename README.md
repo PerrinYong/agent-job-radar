@@ -22,10 +22,11 @@ workspace, typed configuration, durable Goal/Run/Step state, SQLite and Alembic,
 checkpoints, policy and approval boundaries, local reports, CLI, audit records, and PII
 checks.
 
-Report delivery through Gmail/Outlook SMTP, Feishu webhooks, and Telegram is implemented,
-including a one-shot scheduled Run entry point. Network collection, the built-in
-background runner, semantic analysis, and the dynamic dashboard are not implemented yet.
-`start --dry-run` validates the control plane without accessing job sources.
+Report delivery through Gmail, NetEase 163, and Outlook SMTP, plus Feishu, WeCom group
+webhooks, and Telegram is implemented, including a one-shot scheduled Run entry point.
+Network collection, the built-in background runner, semantic analysis, and the dynamic
+dashboard are not implemented yet. `start --dry-run` validates the control plane without
+accessing job sources.
 
 ## Developer and diagnostic quick start
 
