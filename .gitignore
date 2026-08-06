@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+dist/
+build/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Private Agent Job Radar data must never enter this repository
+AgentJobRadar/
+Agent Job Radar/
+private-workspace/
+profile/candidate.yaml
+profile/resume.md
+state/*.sqlite*
+snapshots/
+imports/
+reports/private/
+logs/
+cache/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
