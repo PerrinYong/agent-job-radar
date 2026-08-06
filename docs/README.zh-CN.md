@@ -1,6 +1,6 @@
 # 文档导航
 
-如果你是使用者，先读：[ChatGPT/Codex 会话工作流](chat-workflow.zh-CN.md)。
+如果你是使用者，先读：[Codex 会话工作流](chat-workflow.zh-CN.md)。
 
 需要理解权限、证据和工程边界时，再读：[人类控制面](control-plane.zh-CN.md)。
 

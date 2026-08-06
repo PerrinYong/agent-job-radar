@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 class NotificationMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    run_id: str
+    message_id: str
     subject: str
     text_body: str
     html_body: str | None = None

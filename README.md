@@ -1,60 +1,50 @@
 # Agent Job Radar
 
-A local-first job-market intelligence agent for candidates in mainland China, driven by
-a durable goal rather than repeated manual searches.
+A local-first job-market intelligence project for candidates in mainland China, operated
+directly through a Codex project session.
 
-You define facts, goals, constraints, permissions, and feedback. The agent is responsible
-for discovery, deduplication, verification, analysis, change tracking, and evidence-backed
-reports. It never submits applications or contacts recruiters automatically.
+The repository works like a project-scoped skill. Codex reads `AGENTS.md`, uses the project
+and external private workspace as context, then autonomously chooses native tools or the
+optional Python CLI. Project scripts never start, embed, or orchestrate another Agent.
 
-The normal user interface is a conversation inside a ChatGPT/Codex project rooted at this
-repository. The agent conducts onboarding, confirms each stage, and uses the CLI as its
-deterministic tool surface. Humans should not need to orchestrate routine CLI commands.
+## Start
 
-Chinese user guide: [README.zh-CN.md](README.zh-CN.md)  
+1. Clone the repository.
+2. Add its root as the primary folder of a local ChatGPT/Codex project.
+3. Start a new project chat.
+4. Ask the Agent to initialize Agent Job Radar and keep all personal values outside Git.
+
+Chinese guide: [README.zh-CN.md](README.zh-CN.md)
+
+Conversation workflow: [docs/chat-workflow.zh-CN.md](docs/chat-workflow.zh-CN.md)
+
 Human control plane: [docs/control-plane.zh-CN.md](docs/control-plane.zh-CN.md)
-Chat workflow: [docs/chat-workflow.zh-CN.md](docs/chat-workflow.zh-CN.md)
 
-## Current status
+## Deterministic kernel
 
-**v0.1 / Milestone 0** implements the control-plane skeleton: an external private
-workspace, typed configuration, durable Goal/Run/Step state, SQLite and Alembic,
-checkpoints, policy and approval boundaries, local reports, CLI, audit records, and PII
-checks.
+The current program code only provides capabilities that need repeatability: an external
+private workspace, typed configuration, sanitized status, minimal Goal/audit state, report
+delivery, and privacy checks. Planning, browsing, source selection, semantic analysis, and
+report writing belong to the active Codex session.
 
-Report delivery through Gmail, NetEase 163, and Outlook SMTP, plus Feishu, WeCom group
-webhooks, and Telegram is implemented, including a one-shot scheduled Run entry point.
-Network collection, the built-in background runner, semantic analysis, and the dynamic
-dashboard are not implemented yet. `start --dry-run` validates the control plane without
-accessing job sources.
+Implemented notification providers include Gmail, NetEase 163, Outlook, Feishu, WeCom group
+webhooks, and Telegram. Network source adapters, a built-in model runtime, fixed scoring, and
+a dynamic dashboard are not implemented.
 
-## Developer and diagnostic quick start
+## Optional development tools
 
 ```bash
 uv sync --extra dev
 uv run agent-job-radar init
 uv run agent-job-radar workspace status --json
 uv run agent-job-radar doctor
-uv run agent-job-radar start --dry-run
-uv run agent-job-radar agent status
-```
-
-Private data defaults to `%LOCALAPPDATA%\Agent Job Radar` on Windows and
-`~/.local/share/agent-job-radar` on Linux/macOS. A workspace inside a Git repository is
-rejected. The committed [`workspace-template/`](workspace-template/) documents the shape;
-real resumes, personality, pursuits, targets, constraints, evidence, and reports are never
-stored there or committed.
-
-## Development
-
-Developer architecture: [docs/development/architecture.md](docs/development/architecture.md)
-
-```bash
 uv run ruff check .
 uv run mypy src
 uv run pytest
 uv run python scripts/pii_guard.py
 ```
 
-Licensed under Apache-2.0. Design influences are documented in
-[ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
+Personal profiles and reports default to `%LOCALAPPDATA%\Agent Job Radar` on Windows and
+`~/.local/share/agent-job-radar` on Linux/macOS. They are never stored in this repository.
+
+Licensed under Apache-2.0.

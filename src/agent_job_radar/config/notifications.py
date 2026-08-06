@@ -99,10 +99,17 @@ class NotificationConfig(BaseModel):
 
     schema_version: str = "1"
     enabled: bool = False
-    send_on_dry_run: bool = False
     subject_prefix: str = "[Agent Job Radar]"
     report_title: str = "求职雷达运行报告"
     channels: list[NotificationChannelConfig] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def ignore_legacy_runtime_fields(cls, data: object) -> object:
+        if isinstance(data, dict) and "send_on_dry_run" in data:
+            data = dict(data)
+            data.pop("send_on_dry_run")
+        return data
 
     @model_validator(mode="after")
     def unique_channel_ids(self) -> "NotificationConfig":

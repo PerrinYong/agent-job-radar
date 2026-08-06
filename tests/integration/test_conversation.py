@@ -16,8 +16,10 @@ def test_onboarding_persists_only_explicit_confirmations(tmp_path: Path) -> None
     paths, _goal = initialize_application(tmp_path / "private")
     service = OnboardingService(paths.root)
 
-    assert service.load().current_stage is OnboardingStage.PRIVACY
+    assert service.load().suggested_stage is OnboardingStage.PRIVACY
     service.confirm(OnboardingStage.PRIVACY)
+
+    service.confirm(OnboardingStage.CONSTRAINTS)
 
     with pytest.raises(ValueError, match="no confirmed capabilities"):
         service.confirm(OnboardingStage.PROFILE)
@@ -34,10 +36,9 @@ def test_onboarding_persists_only_explicit_confirmations(tmp_path: Path) -> None
     _write_yaml(targets_path, targets)
 
     for stage in (
-        OnboardingStage.TARGETS,
-        OnboardingStage.CONSTRAINTS,
-        OnboardingStage.SOURCES,
         OnboardingStage.POLICY,
+        OnboardingStage.SOURCES,
+        OnboardingStage.TARGETS,
         OnboardingStage.REVIEW,
     ):
         service.confirm(stage)
@@ -46,5 +47,27 @@ def test_onboarding_persists_only_explicit_confirmations(tmp_path: Path) -> None
     summary = get_workspace_summary(paths.root)
     assert state.is_complete
     assert summary.onboarding_complete
-    assert summary.next_action == "run_doctor_and_start"
+    assert summary.next_action == "ready_for_agent_task"
     assert summary.profile_fact_counts["skills"] == 1
+
+
+def test_legacy_sequential_onboarding_state_is_read_without_forcing_order(
+    tmp_path: Path,
+) -> None:
+    paths, _goal = initialize_application(tmp_path / "private")
+    state_path = paths.root / "state" / "onboarding.yaml"
+    _write_yaml(
+        state_path,
+        {
+            "schema_version": "1",
+            "current_stage": "profile",
+            "completed_stages": ["privacy"],
+            "confirmations": {},
+        },
+    )
+
+    state = OnboardingService(paths.root).load()
+
+    assert state.schema_version == "2"
+    assert state.suggested_stage is OnboardingStage.PROFILE
+    assert OnboardingStage.CONSTRAINTS in state.pending_stages

@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 
 class StrictModel(BaseModel):
@@ -26,31 +26,20 @@ class ExperienceProfile(StrictModel):
     achievements: list[dict[str, Any]] = Field(default_factory=list)
 
 
-class PreferenceProfile(StrictModel):
-    targets: list[str] = Field(default_factory=list)
-    industries: list[str] = Field(default_factory=list)
-    company_stages: list[str] = Field(default_factory=list)
-
-
-class PersonalConstraintProfile(StrictModel):
-    hard: list[str] = Field(default_factory=list)
-    soft: list[str] = Field(default_factory=list)
-    unknown: list[str] = Field(default_factory=list)
-
-
-class CandidateEvidenceProfile(StrictModel):
-    source_documents: list[str] = Field(default_factory=list)
-    verified_claims: list[str] = Field(default_factory=list)
-
-
 class CandidateProfile(StrictModel):
     schema_version: str = "1"
     identity: IdentityProfile = Field(default_factory=IdentityProfile)
     capabilities: CapabilityProfile = Field(default_factory=CapabilityProfile)
     experience: ExperienceProfile = Field(default_factory=ExperienceProfile)
-    preferences: PreferenceProfile = Field(default_factory=PreferenceProfile)
-    constraints: PersonalConstraintProfile = Field(default_factory=PersonalConstraintProfile)
-    evidence: CandidateEvidenceProfile = Field(default_factory=CandidateEvidenceProfile)
+
+    @model_validator(mode="before")
+    @classmethod
+    def ignore_legacy_duplicate_sections(cls, data: object) -> object:
+        if isinstance(data, dict):
+            data = dict(data)
+            for field in ("preferences", "constraints", "evidence"):
+                data.pop(field, None)
+        return data
 
 
 class WorkingStyle(StrictModel):
@@ -115,4 +104,3 @@ class PrivateProfileBundle(StrictModel):
     pursuits: PursuitsProfile = Field(default_factory=PursuitsProfile)
     evidence: EvidenceProfile = Field(default_factory=EvidenceProfile)
     portfolio: PortfolioProfile = Field(default_factory=PortfolioProfile)
-

@@ -1,13 +1,13 @@
 # Contributing
 
-Use Python 3.12 or newer and `uv`. Keep domain and application code independent from any
-specific model or agent SDK. Workers return structured proposals; only application
-services commit state.
+Use Python 3.12 or newer and `uv`. The Codex project session is the Agent runtime; do not add
+an embedded Agent SDK, fixed Agent loop, or speculative tool abstraction without a demonstrated
+current need. Keep deterministic tools independent from a specific model provider.
 
 Documentation is part of the control plane. Keep `README.zh-CN.md` understandable in one
 minute, keep `docs/control-plane.zh-CN.md` aligned with actual behavior, and separate
 implemented capabilities from roadmap capabilities. Explain user outcomes before internal
-frameworks.
+frameworks. `AGENTS.md` is the project entry point and must stay concise enough to load reliably.
 
 All fixtures and examples must be visibly synthetic. Never commit a private workspace,
 resume, contact detail, cookie, token, SQLite database, report, or local absolute path.

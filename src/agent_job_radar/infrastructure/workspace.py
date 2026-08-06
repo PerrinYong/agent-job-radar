@@ -9,12 +9,10 @@ WORKSPACE_ENV = "AGENT_JOB_RADAR_HOME"
 DIRECTORIES = (
     "profile",
     "config",
-    "state/migrations",
+    "state",
     "snapshots",
     "reports",
     "imports",
-    "logs",
-    "cache",
 )
 PRIVATE_PROFILE_FILES = (
     "profile/candidate.yaml",
@@ -96,9 +94,6 @@ def initialize_workspace(path: Path | None = None) -> WorkspacePaths:
             "identity": {"display_name": None, "location": None, "languages": []},
             "capabilities": {"skills": [], "domains": [], "platforms": [], "tools": []},
             "experience": {"roles": [], "projects": [], "achievements": []},
-            "preferences": {"targets": [], "industries": [], "company_stages": []},
-            "constraints": {"hard": [], "soft": [], "unknown": []},
-            "evidence": {"source_documents": [], "verified_claims": []},
         },
     )
     _write_yaml(
@@ -160,22 +155,9 @@ def initialize_workspace(path: Path | None = None) -> WorkspacePaths:
         "notifications.yaml": {
             "schema_version": "1",
             "enabled": False,
-            "send_on_dry_run": False,
             "subject_prefix": "[Agent Job Radar]",
             "report_title": "求职雷达运行报告",
             "channels": [],
-        },
-        "scoring.yaml": {
-            "fit_weights": {
-                "direction": 25,
-                "growth": 15,
-                "authority": 15,
-                "compensation": 15,
-                "sustainability": 10,
-                "company_quality": 10,
-                "transition": 5,
-                "completeness": 5,
-            }
         },
     }
     for name, value in defaults.items():

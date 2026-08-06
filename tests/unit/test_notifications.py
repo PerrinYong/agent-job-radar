@@ -102,7 +102,7 @@ def test_smtp_provider_sends_plain_and_html_message(monkeypatch: pytest.MonkeyPa
         },
     )
     message = NotificationMessage(
-        run_id="run_synthetic",
+        message_id="message_synthetic",
         subject="[Agent Job Radar] Synthetic report",
         text_body="Synthetic body",
         html_body="<p>Synthetic body</p>",
@@ -134,13 +134,22 @@ def test_notification_config_rejects_duplicate_channel_ids() -> None:
         raise AssertionError("Duplicate channel ids were accepted")
 
 
+def test_notification_config_ignores_legacy_runtime_flag() -> None:
+    config = NotificationConfig.model_validate(
+        {"enabled": False, "send_on_dry_run": True, "channels": []}
+    )
+
+    assert config.enabled is False
+    assert "send_on_dry_run" not in config.model_dump()
+
+
 def test_feishu_provider_rejects_nonofficial_webhook_host() -> None:
     channel = FeishuChannelConfig(id="feishu", type="feishu", webhook_url_env="HOOK")
     provider = FeishuNotificationProvider(
         channel, {"HOOK": "https://example.com/not-an-official-hook"}
     )
     message = NotificationMessage(
-        run_id="run_synthetic",
+        message_id="message_synthetic",
         subject="Synthetic",
         text_body="Synthetic",
         report_path="synthetic.md",
@@ -167,7 +176,7 @@ def test_wecom_provider_sends_to_official_endpoint_and_limits_utf8_bytes() -> No
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             provider = WeComNotificationProvider(channel, {"HOOK": webhook}, client)
             message = NotificationMessage(
-                run_id="run_synthetic",
+                message_id="message_synthetic",
                 subject="Synthetic",
                 text_body="求职报告" * 1000,
                 report_path="synthetic.md",
@@ -186,7 +195,7 @@ def test_wecom_provider_rejects_nonofficial_webhook_endpoint() -> None:
         {"HOOK": "https://qyapi.weixin.qq.com/cgi-bin/other/send?key=synthetic"},
     )
     message = NotificationMessage(
-        run_id="run_synthetic",
+        message_id="message_synthetic",
         subject="Synthetic",
         text_body="Synthetic",
         report_path="synthetic.md",

@@ -1,47 +1,41 @@
 # 报告与通知
 
-每次 Run 先生成本地报告，再由 Notification Service 投递。通知失败不会删除报告，也
-不会把成功的 Run 改写成失败；每个渠道的成功、失败和安全错误码都会进入审计。
+通知是 Agent 可以选择使用的确定性工具，不是 Agent Runtime。
 
 ```text
-Windows Task Scheduler
-        ↓
-agent-job-radar run once --trigger schedule
-        ↓
-Agent Runtime → Report Generator → Notification Service
-                                      ├─ Gmail / SMTP
-                                      ├─ 163 邮箱 / SMTP
-                                      ├─ Outlook / SMTP AUTH
-                                      ├─ 飞书自定义机器人
-                                      ├─ 企业微信群机器人
-                                      └─ Telegram Bot
+Codex 会话中的 Agent
+        ↓ 研究、分析并先保存
+私有工作区 reports/*.md
+        ↓ 可选调用 notification send-report
+Notification Service
+        ├─ Gmail / 163 / Outlook / SMTP
+        ├─ 飞书 / 企业微信
+        └─ Telegram
 ```
 
-## 1. 私有配置
+通知失败不会删除本地报告。渠道相互隔离，审计只保存渠道 ID、安全错误码和成功状态。
 
-配置文件位于仓库外私有工作区的 `config/notifications.yaml`。邮箱地址可以保存在该
-私有文件中；密码、App Password、Webhook 和 Bot Token 只能通过环境变量引用。
+## 私有配置
 
-默认关闭：
+配置位于仓库外私有工作区的 `config/notifications.yaml`：
 
 ```yaml
 schema_version: "1"
 enabled: false
-send_on_dry_run: false
 subject_prefix: "[Agent Job Radar]"
 report_title: "上海 AI 求职日报"
 channels: []
 ```
 
-Agent 可以在会话中帮助生成配置草稿，但启用渠道和发送测试都必须得到用户明确确认。
+邮箱地址可以保存在私有配置中；密码、授权码、Webhook 和 Bot Token 只能通过环境变量
+引用。完整凭据不得进入 Git、报告、日志或聊天截图。
 
-## 2. Gmail SMTP
+Agent 可以在会话中帮助生成配置。只有用户启用配置后，Agent 才能把报告发送到这些
+渠道。`notification test` 始终要求用户明确请求真实测试消息。
+
+## Gmail SMTP
 
 ```yaml
-enabled: true
-send_on_dry_run: false
-subject_prefix: "[Agent Job Radar]"
-report_title: "上海 AI 求职日报"
 channels:
   - id: gmail-daily
     type: gmail_smtp
@@ -53,11 +47,10 @@ channels:
     to_addresses: [user@example.com]
 ```
 
-`gmail_smtp` 固定使用 `smtp.gmail.com`；STARTTLS 默认为 587，SSL 默认为 465。当前
-实现支持 SMTP 用户名和 App Password，不实现 Google OAuth。应按账号安全策略判断
-是否适合使用 App Password。
+`gmail_smtp` 使用 `smtp.gmail.com`；STARTTLS 默认为 587，SSL 默认为 465。当前工具支持
+SMTP 用户名和 App Password，不实现 Google OAuth。
 
-## 3. 163 邮箱
+## 163 邮箱
 
 ```yaml
 channels:
@@ -70,15 +63,11 @@ channels:
     to_addresses: [user@example.com]
 ```
 
-`from_address` 是防止公开仓库混入个人邮箱的占位符，使用时替换成真实的完整 163
-邮箱地址。`netease_163_smtp` 固定使用 `smtp.163.com`，安全默认值为 SSL/465。用户名
-通常也是完整邮箱地址，密码环境变量保存的是客户端授权码，不是网页邮箱登录密码。
-先在 163 邮箱“设置 → POP3/SMTP/IMAP”中开启客户端协议并新增授权码。若账号的官方
-设置页给出不同端口，可以显式配置 `port`，但该预设始终要求 SSL。
+`from_address` 是公开文档占位符，使用时替换成真实完整的 163 邮箱地址。
+`netease_163_smtp` 使用 `smtp.163.com`，默认 SSL/465；密码环境变量保存客户端授权码，
+不是网页邮箱登录密码。
 
-## 4. Outlook / Microsoft 365
-
-将类型改为 `outlook_smtp`：
+## Outlook / Microsoft 365
 
 ```yaml
 channels:
@@ -93,10 +82,9 @@ channels:
 ```
 
 该预设使用 `smtp.office365.com:587` 和 STARTTLS。Microsoft 365 租户可能禁用 SMTP
-AUTH 或 Basic Auth；当前 Provider 不实现 OAuth，若账号策略不允许，应改用其他渠道，
-而不是降低租户安全策略。
+AUTH 或 Basic Auth；当前工具不实现 OAuth。账号策略不允许时，应选择其他通知渠道。
 
-## 5. 飞书机器人
+## 飞书机器人
 
 ```yaml
 channels:
@@ -106,15 +94,12 @@ channels:
     webhook_url_env: AGENT_JOB_RADAR_FEISHU_WEBHOOK_URL
 ```
 
-环境变量保存完整的自定义机器人 Webhook。Webhook 相当于凭据，不得进入 Git、日志或
-聊天截图。Provider 只接受飞书/Lark 官方 HTTPS 域名。当前发送纯文本报告，适合单向
-群通知。
+Provider 只接受飞书/Lark 官方 HTTPS 域名。Webhook 相当于凭据。
 
-## 6. 企业微信群机器人
+## 企业微信群机器人
 
-这里的“微信通知”指企业微信的“消息推送（原群机器人）”，不接入个人微信客户端。
-个人微信没有适合本项目的官方群机器人接口，依赖模拟登录或非官方协议会扩大账号安全
-和封禁风险。
+“微信通知”指企业微信的“消息推送（原群机器人）”，不接入个人微信客户端。模拟登录
+或非官方协议会扩大账号安全和封禁风险。
 
 ```yaml
 channels:
@@ -124,12 +109,11 @@ channels:
     webhook_url_env: AGENT_JOB_RADAR_WECOM_WEBHOOK_URL
 ```
 
-在目标企业微信群中创建消息推送后，将完整 Webhook 放入环境变量。Provider 只接受
-`https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...`，不会把 URL 写入报告或
-审计。当前发送 UTF-8 纯文本，并按企业微信 2048 字节上限安全截断；完整报告仍保存在
-本地。
+Provider 只接受
+`https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...`，并按企业微信 2048 字节上限
+截断单条文本；完整报告仍保存在本地。
 
-## 7. Telegram
+## Telegram
 
 ```yaml
 channels:
@@ -140,51 +124,45 @@ channels:
     chat_id_env: AGENT_JOB_RADAR_TELEGRAM_CHAT_ID
 ```
 
-Provider 调用 Bot API 的 `sendMessage`。文本按 Telegram 单条消息上限截断，完整报告
-仍保存在本地。
+Provider 调用 Bot API 的 `sendMessage`，并按单条消息上限截断。
 
-## 8. 检查与测试
+## Agent 如何使用工具
+
+状态检查不会发送消息，也不会显示环境变量值：
 
 ```bash
-agent-job-radar doctor
 agent-job-radar notification status
+```
+
+报告由 Agent 写入私有 `reports/` 后，可以发送：
+
+```bash
+agent-job-radar notification send-report report-name.md
+```
+
+工具只接受私有 `reports/` 内的 Markdown 文件，不能把仓库文件或任意系统文件当成报告
+发送。它不创建报告、不执行搜索，也不启动 Agent。
+
+测试命令会产生真实外部消息：
+
+```bash
 agent-job-radar notification test
 ```
 
-`status` 只显示环境变量是否存在，不显示值。`test` 会产生真实外部消息，Agent 只有在
-用户明确要求后才能执行。
+## 定时报告
 
-## 9. Windows Task Scheduler
+在 ChatGPT/Codex 中创建 Scheduled Task，让任务直接回到当前项目会话或新建独立任务。
+任务提示应要求 Agent：检查私有状态、完成研究、先保存报告，再按已启用渠道通知。
 
-任务计划程序只负责定时唤醒，不保存 Agent 状态，也不生成报告内容。
+不要使用 Windows Task Scheduler 调用 Python CLI 来“运行 Agent”；CLI 只能处理已经由
+Agent 决定并准备好的确定性操作。
 
-使用已安装的 CLI 时，将任务操作设置为：
-
-```text
-程序：agent-job-radar.exe 的绝对路径
-参数：run once --trigger schedule
-```
-
-开发环境可以使用 `uv.exe`，参数为：
-
-```text
-run agent-job-radar run once --trigger schedule
-```
-
-并把“起始于”设为仓库根目录。任务应使用拥有私有工作区和环境变量的同一 Windows
-用户运行。不要把 SMTP 密码、Webhook 或 Token 写进任务参数。
-
-首次启用前，先在同一用户环境中运行 `doctor`、`notification status` 和一次经确认的
-`notification test`。
-
-## 10. 隐私与官方参考
-
-通知是外部副作用：发送后，报告内容会离开本机并受邮件或聊天平台的数据策略管理。
-只应向用户明确配置的地址或群组投递，敏感报告可只保留本地。
+## 官方参考
 
 - [Google Workspace：应用使用 Gmail SMTP](https://support.google.com/a/answer/176600)
 - [网易邮箱：客户端协议与服务器参数](https://help.mail.163.com/faq.do?m=list&categoryID=90)
 - [Microsoft：Exchange Online SMTP AUTH](https://learn.microsoft.com/en-us/Exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission)
 - [飞书：自定义机器人使用指南](https://open.feishu.cn/document/ukTMukTMukTM/ucTM5YjL3ETO24yNxkjN)
-- [企业微信：消息推送（原群机器人）配置说明](https://developer.work.weixin.qq.com/document/path/91770)
+- [企业微信：消息推送配置说明](https://developer.work.weixin.qq.com/document/path/91770)
 - [Telegram Bot API：sendMessage](https://core.telegram.org/bots/api#sendmessage)
+- [Codex Scheduled tasks](https://learn.chatgpt.com/docs/automations)

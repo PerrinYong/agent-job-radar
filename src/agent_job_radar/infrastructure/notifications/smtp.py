@@ -66,7 +66,7 @@ class SmtpNotificationProvider:
         email["From"] = self.config.from_address
         email["To"] = ", ".join(self.config.to_addresses)
         email["Message-ID"] = (
-            f"<{message.run_id}.{self.channel_id}@agent-job-radar.local>"
+            f"<{message.message_id}.{self.channel_id}@agent-job-radar.local>"
         )
         email.set_content(message.text_body)
         if message.html_body:

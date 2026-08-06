@@ -39,9 +39,9 @@ dev = [
 agent-job-radar = "agent_job_radar.interfaces.cli.app:main"
 
 [project.urls]
-Documentation = "https://github.com/example/agent-job-radar#readme"
-Issues = "https://github.com/example/agent-job-radar/issues"
-Source = "https://github.com/example/agent-job-radar"
+Documentation = "https://github.com/PerrinYong/agent-job-radar#readme"
+Issues = "https://github.com/PerrinYong/agent-job-radar/issues"
+Source = "https://github.com/PerrinYong/agent-job-radar"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_job_radar"]

@@ -14,14 +14,13 @@ files:
   config/constraints.yaml: hard_soft_and_unknown_constraints
   config/sources.yaml: allowed_sources
   config/policy.yaml: autonomy_and_approval
-  config/scoring.yaml: scoring_weights
   config/notifications.yaml: notification_policy
 never_commit:
   - profile_values
   - resume_content
   - target_values
   - constraints
-  - reports
   - snapshots
+  - reports
   - sqlite_state
   - credentials

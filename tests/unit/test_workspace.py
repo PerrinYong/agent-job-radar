@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_job_radar.domain.goal import AgentGoal
 from agent_job_radar.infrastructure.workspace import (
     UnsafeWorkspaceError,
     initialize_workspace,
@@ -36,3 +37,20 @@ def test_rejects_workspace_inside_git(tmp_path: Path) -> None:
 
     with pytest.raises(UnsafeWorkspaceError):
         initialize_workspace(tmp_path / "private")
+
+
+def test_goal_ignores_legacy_embedded_runtime_fields() -> None:
+    goal = AgentGoal.model_validate(
+        {
+            "objective": "Synthetic objective",
+            "autonomy_level": "L2",
+            "profile_version": "1",
+            "constraints_version": "1",
+            "policy_version": "1",
+            "schedule": {"type": "hybrid"},
+            "next_run_at": None,
+        }
+    )
+
+    assert goal.objective == "Synthetic objective"
+    assert "schedule" not in goal.model_dump()

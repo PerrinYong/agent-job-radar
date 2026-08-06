@@ -19,14 +19,11 @@ Agent Job Radar/
 │  ├─ constraints.yaml    hard constraints, soft preferences and unknowns
 │  ├─ sources.yaml        permitted discovery sources and domains
 │  ├─ policy.yaml         autonomy and approval rules
-│  ├─ scoring.yaml        deterministic scoring weights
 │  └─ notifications.yaml  notification policy
-├─ state/                 SQLite, onboarding state and migrations
+├─ state/                 minimal Goal, onboarding and audit state
 ├─ snapshots/             raw evidence snapshots
 ├─ reports/               private reports
 ├─ imports/               manually imported job material
-├─ logs/                  redacted local logs
-└─ cache/                 disposable cache
 ```
 
 Public schemas live in `src/agent_job_radar/domain/` and `src/agent_job_radar/config/`.

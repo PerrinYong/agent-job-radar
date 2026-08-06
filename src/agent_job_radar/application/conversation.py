@@ -18,13 +18,14 @@ from agent_job_radar.infrastructure.workspace import WorkspacePaths, require_wor
 
 
 class WorkspaceSummary(BaseModel):
-    """Sanitized state for an external conversational Agent."""
+    """Sanitized state for the active Agent session."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: str = "1"
+    schema_version: str = "2"
     workspace: str
-    onboarding_stage: OnboardingStage
+    suggested_stage: OnboardingStage
+    pending_stages: list[OnboardingStage]
     onboarding_complete: bool
     completed_stages: list[OnboardingStage]
     profile_fact_counts: dict[str, int] = Field(default_factory=dict)
@@ -36,8 +37,6 @@ class WorkspaceSummary(BaseModel):
     policy_version: str
     goal_id: str | None
     goal_status: str | None
-    latest_run_id: str | None
-    latest_run_status: str | None
     next_action: str
 
 
@@ -55,6 +54,9 @@ class OnboardingService:
             self.save(state)
             return state
         raw = yaml.safe_load(self.state_path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            raw.pop("current_stage", None)
+            raw["schema_version"] = "2"
         return OnboardingState.model_validate(raw or {})
 
     def save(self, state: OnboardingState) -> None:
@@ -71,14 +73,14 @@ class OnboardingService:
         state = self.load()
         if stage in state.completed_stages:
             return state
-        if stage is not state.current_stage:
-            raise ValueError(
-                f"Cannot confirm {stage.value}; current stage is {state.current_stage.value}"
-            )
+        if (
+            stage is not OnboardingStage.PRIVACY
+            and OnboardingStage.PRIVACY not in state.completed_stages
+        ):
+            raise ValueError("Privacy must be confirmed before personal onboarding")
         self._validate_stage(stage)
         state.completed_stages.append(stage)
         state.confirmations[stage.value] = utc_now()
-        state.current_stage = state.next_stage_after(stage)
         self.save(state)
         return state
 
@@ -167,12 +169,12 @@ def get_workspace_summary(workspace: Path | None = None) -> WorkspaceSummary:
     try:
         repository.initialize()
         goal = repository.get_current_goal()
-        latest = repository.get_latest_run(goal.goal_id) if goal else None
     finally:
         repository.close()
     return WorkspaceSummary(
         workspace=str(paths.root),
-        onboarding_stage=onboarding.current_stage,
+        suggested_stage=onboarding.suggested_stage,
+        pending_stages=onboarding.pending_stages,
         onboarding_complete=onboarding.is_complete,
         completed_stages=onboarding.completed_stages,
         profile_fact_counts={
@@ -195,11 +197,9 @@ def get_workspace_summary(workspace: Path | None = None) -> WorkspaceSummary:
         policy_version=config.policy.version,
         goal_id=goal.goal_id if goal else None,
         goal_status=goal.status.value if goal else None,
-        latest_run_id=latest.run_id if latest else None,
-        latest_run_status=latest.status.value if latest else None,
         next_action=(
-            "run_doctor_and_start"
+            "ready_for_agent_task"
             if onboarding.is_complete
-            else f"continue_onboarding:{onboarding.current_stage.value}"
+            else f"continue_onboarding:{onboarding.suggested_stage.value}"
         ),
     )

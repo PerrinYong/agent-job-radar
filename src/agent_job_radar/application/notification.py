@@ -3,12 +3,15 @@ from html import escape
 from pathlib import Path
 
 from agent_job_radar.config.notifications import NotificationConfig
-from agent_job_radar.domain.run import AgentRun
+from agent_job_radar.domain.common import new_id
 from agent_job_radar.infrastructure.notifications.base import NotificationMessage
 
 
 def build_report_notification(
-    config: NotificationConfig, run: AgentRun, report_path: Path
+    config: NotificationConfig,
+    report_path: Path,
+    *,
+    message_id: str | None = None,
 ) -> NotificationMessage:
     report = report_path.read_text(encoding="utf-8")
     local_date = datetime.now().astimezone().date().isoformat()
@@ -21,7 +24,7 @@ def build_report_notification(
         "</body></html>"
     )
     return NotificationMessage(
-        run_id=run.run_id,
+        message_id=message_id or new_id("report"),
         subject=subject,
         text_body=report,
         html_body=html_body,
