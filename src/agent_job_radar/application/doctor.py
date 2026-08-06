@@ -3,9 +3,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_job_radar.config.models import load_app_config
+from agent_job_radar.config.private_profile import load_private_profile
 from agent_job_radar.infrastructure.db.repository import CURRENT_SCHEMA_REVISION, StateRepository
 from agent_job_radar.infrastructure.workspace import (
     DIRECTORIES,
+    PRIVATE_PROFILE_FILES,
     UnsafeWorkspaceError,
     require_workspace,
     validate_workspace_location,
@@ -53,6 +55,24 @@ def run_doctor(workspace: Path | None = None) -> list[CheckResult]:
         results.append(CheckResult("configuration", True, "Schemas validated"))
     except Exception as exc:
         results.append(CheckResult("configuration", False, type(exc).__name__))
+
+    missing_profile_files = [
+        name for name in PRIVATE_PROFILE_FILES if not (paths.root / name).is_file()
+    ]
+    results.append(
+        CheckResult(
+            "private-profile-layout",
+            not missing_profile_files,
+            "All private profile files exist"
+            if not missing_profile_files
+            else f"Run init to create: {missing_profile_files}",
+        )
+    )
+    try:
+        load_private_profile(paths.root)
+        results.append(CheckResult("private-profile-schema", True, "Schemas validated"))
+    except Exception as exc:
+        results.append(CheckResult("private-profile-schema", False, type(exc).__name__))
 
     repository = StateRepository(paths.database)
     try:

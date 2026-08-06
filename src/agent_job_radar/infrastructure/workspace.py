@@ -16,6 +16,14 @@ DIRECTORIES = (
     "logs",
     "cache",
 )
+PRIVATE_PROFILE_FILES = (
+    "profile/candidate.yaml",
+    "profile/resume.md",
+    "profile/personality.yaml",
+    "profile/pursuits.yaml",
+    "profile/evidence.yaml",
+    "profile/portfolio.yaml",
+)
 
 
 class UnsafeWorkspaceError(ValueError):
@@ -64,21 +72,21 @@ def validate_workspace_location(path: Path) -> None:
         )
 
 
-def _write_yaml(path: Path, value: dict[str, Any], *, force: bool) -> None:
-    if path.exists() and not force:
+def _write_yaml(path: Path, value: dict[str, Any]) -> None:
+    if path.exists():
         return
     path.write_text(
         yaml.safe_dump(value, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
 
 
-def initialize_workspace(path: Path | None = None, *, force: bool = False) -> WorkspacePaths:
+def initialize_workspace(path: Path | None = None) -> WorkspacePaths:
     root = (path or default_workspace()).expanduser().resolve()
     validate_workspace_location(root)
     for relative in DIRECTORIES:
         (root / relative).mkdir(parents=True, exist_ok=True)
     paths = WorkspacePaths(root)
-    if force or not paths.marker.exists():
+    if not paths.marker.exists():
         paths.marker.write_text("schema_version: 1\n", encoding="utf-8")
 
     _write_yaml(
@@ -92,8 +100,45 @@ def initialize_workspace(path: Path | None = None, *, force: bool = False) -> Wo
             "constraints": {"hard": [], "soft": [], "unknown": []},
             "evidence": {"source_documents": [], "verified_claims": []},
         },
-        force=force,
     )
+    _write_yaml(
+        root / "profile" / "personality.yaml",
+        {
+            "schema_version": "1",
+            "self_description": [],
+            "working_style": {
+                "preferred_environment": [],
+                "collaboration": [],
+                "decision_style": [],
+                "communication": [],
+            },
+            "strengths": [],
+            "growth_areas": [],
+            "energizers": [],
+            "drainers": [],
+            "evidence_refs": [],
+            "unknowns": [],
+        },
+    )
+    _write_yaml(
+        root / "profile" / "pursuits.yaml",
+        {
+            "schema_version": "1",
+            "long_term_direction": [],
+            "desired_impact": [],
+            "preferred_problems": [],
+            "learning_goals": [],
+            "lifestyle_goals": [],
+            "success_definition": [],
+            "non_negotiables": [],
+            "unknowns": [],
+        },
+    )
+    _write_yaml(root / "profile" / "evidence.yaml", {"schema_version": "1", "sources": []})
+    _write_yaml(root / "profile" / "portfolio.yaml", {"schema_version": "1", "items": []})
+    resume = root / "profile" / "resume.md"
+    if not resume.exists():
+        resume.write_text("# Private resume\n\n", encoding="utf-8")
     defaults: dict[str, dict[str, Any]] = {
         "targets.yaml": {"role_families": [], "locations": [], "industries": []},
         "constraints.yaml": {"hard": [], "soft": [], "unknown": []},
@@ -127,7 +172,7 @@ def initialize_workspace(path: Path | None = None, *, force: bool = False) -> Wo
         },
     }
     for name, value in defaults.items():
-        _write_yaml(root / "config" / name, value, force=force)
+        _write_yaml(root / "config" / name, value)
     return paths
 
 

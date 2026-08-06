@@ -33,6 +33,8 @@ def test_milestone_zero_acceptance_commands(tmp_path: Path) -> None:
     assert "Pending approvals: 0" in status.output
     assert doctor.exit_code == 0, doctor.output
     assert "PASS database" in doctor.output
+    assert "PASS private-profile-layout" in doctor.output
+    assert "PASS private-profile-schema" in doctor.output
 
 
 def test_conversation_stage_requires_explicit_order(tmp_path: Path) -> None:

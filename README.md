@@ -39,7 +39,9 @@ uv run agent-job-radar agent status
 
 Private data defaults to `%LOCALAPPDATA%\Agent Job Radar` on Windows and
 `~/.local/share/agent-job-radar` on Linux/macOS. A workspace inside a Git repository is
-rejected.
+rejected. The committed [`workspace-template/`](workspace-template/) documents the shape;
+real resumes, personality, pursuits, targets, constraints, evidence, and reports are never
+stored there or committed.
 
 ## Development
 

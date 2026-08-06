@@ -40,8 +40,19 @@ Agent 说明三件事：私人文件保存位置、会话数据由模型服务�
 
 ### profile
 
-只收集匹配岗位真正需要的事实：能力、经历、项目、成果和证据。身份信息默认最小化，
-不要求身份证号、精确住址等无关字段。
+个人配置按职责拆开保存：
+
+```text
+profile/candidate.yaml    能力、经历、项目与成果
+profile/resume.md         原始或整理后的私有简历
+profile/personality.yaml  个性、工作方式、优势、能量来源与消耗项
+profile/pursuits.yaml     价值追求、长期方向、希望产生的影响与生活目标
+profile/evidence.yaml     对个人事实的证据引用
+profile/portfolio.yaml    代表作品
+```
+
+只收集岗位判断真正需要的信息。身份信息默认最小化，不要求身份证号、精确住址等无关
+字段。个性和追求是用户自述，不应被包装成客观测评结论。
 
 ### targets
 
@@ -118,4 +129,3 @@ checkpoint、SQLite 和 dry-run。真实来源采集、长期后台运行、LLM 
 后续里程碑。
 
 因此当前会话可以完成配置、确认和控制面验证，但不能声称已经自动发现了真实岗位。
-

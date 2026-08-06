@@ -21,22 +21,17 @@ build/
 # Private Agent Job Radar data must never enter this repository
 AgentJobRadar/
 Agent Job Radar/
-private-workspace/
-profile/candidate.yaml
-profile/resume.md
-state/*.sqlite*
-/state/onboarding.yaml
-/config/constraints.yaml
-/config/notifications.yaml
-/config/policy.yaml
-/config/scoring.yaml
-/config/sources.yaml
-/config/targets.yaml
-snapshots/
-imports/
-reports/private/
-logs/
-cache/
+/private-workspace/
+/.agent-job-radar-private/
+/.agent-job-radar.local.yaml
+/profile/
+/config/
+/state/
+/snapshots/
+/imports/
+/reports/private/
+/logs/
+/cache/
 
 # IDE / OS
 .idea/

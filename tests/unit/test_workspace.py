@@ -13,8 +13,22 @@ def test_initializes_private_workspace(tmp_path: Path) -> None:
 
     assert paths.marker.exists()
     assert (paths.root / "profile" / "candidate.yaml").exists()
+    assert (paths.root / "profile" / "resume.md").exists()
+    assert (paths.root / "profile" / "personality.yaml").exists()
+    assert (paths.root / "profile" / "pursuits.yaml").exists()
+    assert (paths.root / "profile" / "evidence.yaml").exists()
+    assert (paths.root / "profile" / "portfolio.yaml").exists()
     assert (paths.root / "config" / "policy.yaml").exists()
-    assert not (paths.root / "profile" / "resume.md").exists()
+
+
+def test_reinitialization_never_overwrites_private_values(tmp_path: Path) -> None:
+    paths = initialize_workspace(tmp_path / "private")
+    resume = paths.root / "profile" / "resume.md"
+    resume.write_text("private synthetic resume marker", encoding="utf-8")
+
+    initialize_workspace(paths.root)
+
+    assert resume.read_text(encoding="utf-8") == "private synthetic resume marker"
 
 
 def test_rejects_workspace_inside_git(tmp_path: Path) -> None:
@@ -22,4 +36,3 @@ def test_rejects_workspace_inside_git(tmp_path: Path) -> None:
 
     with pytest.raises(UnsafeWorkspaceError):
         initialize_workspace(tmp_path / "private")
-

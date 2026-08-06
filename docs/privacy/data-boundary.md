@@ -5,6 +5,11 @@ creates the private workspace outside the current Git repository and refuses an 
 location. The workspace contains profiles, configuration, SQLite state, snapshots,
 reports, imports, logs, and cache files.
 
+The repository commits `workspace-template/`, Pydantic schemas, and documentation of the
+shape. The real values for resume, personality, pursuits, targets, constraints, evidence,
+portfolio, feedback, reports, and state belong only to the external workspace. Re-running
+initialization is additive and must never overwrite an existing personal file.
+
 Secrets do not belong in YAML or SQLite. A future secret provider will use the operating
 system keyring. Traces store identifiers and structured metadata by default, not resumes
 or raw job descriptions.

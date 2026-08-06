@@ -24,6 +24,7 @@ LLM 可以帮助理解语义，但不能代替事实、证据、状态机或权�
 | 控制项 | 回答的问题 | 例子 |
 |---|---|---|
 | 画像 | 我真实会什么？ | 已确认的技能、经历、领域 |
+| 个性与追求 | 什么环境让我长期发挥？ | 工作方式、价值、长期方向 |
 | 目标 | 我想去哪里？ | 岗位方向、地点、行业 |
 | 硬约束 | 什么一定不接受？ | 工作制度、外包、地点 |
 | 软偏好 | 什么会影响排序？ | 公司阶段、成长空间 |
@@ -146,6 +147,11 @@ uv run agent-job-radar init
 
 ```text
 profile/candidate.yaml      真实能力和经历
+profile/resume.md           私有简历原文
+profile/personality.yaml    个性与工作方式
+profile/pursuits.yaml       价值追求与长期方向
+profile/evidence.yaml       个人事实证据
+profile/portfolio.yaml      代表作品
 config/targets.yaml         求职目标
 config/constraints.yaml     硬约束与软偏好
 config/sources.yaml         允许使用的来源

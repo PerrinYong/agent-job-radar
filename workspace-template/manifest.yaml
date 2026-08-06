@@ -1,0 +1,27 @@
+schema_version: "1"
+classification: structure_only_no_personal_values
+default_location:
+  windows: "%LOCALAPPDATA%\\Agent Job Radar"
+  linux_macos: "~/.local/share/agent-job-radar"
+files:
+  profile/candidate.yaml: confirmed_capabilities_and_experience
+  profile/resume.md: private_resume_source
+  profile/personality.yaml: working_style_and_personality
+  profile/pursuits.yaml: values_and_long_term_pursuits
+  profile/evidence.yaml: candidate_claim_evidence
+  profile/portfolio.yaml: selected_work
+  config/targets.yaml: job_search_targets
+  config/constraints.yaml: hard_soft_and_unknown_constraints
+  config/sources.yaml: allowed_sources
+  config/policy.yaml: autonomy_and_approval
+  config/scoring.yaml: scoring_weights
+  config/notifications.yaml: notification_policy
+never_commit:
+  - profile_values
+  - resume_content
+  - target_values
+  - constraints
+  - reports
+  - snapshots
+  - sqlite_state
+  - credentials

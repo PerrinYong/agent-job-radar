@@ -47,6 +47,9 @@ The stage order is fixed:
 - Separate confirmed user facts, Agent proposals, and unknowns.
 - Show a concise write preview and the external destination before changing private YAML.
 - Write personal values only under the resolved private workspace, never under this repository.
+- Use the committed `workspace-template/` only to understand structure; never put values there.
+- Keep resume, candidate facts, personality, pursuits, evidence, and portfolio in their separate
+  private files so workers can receive the minimum necessary context.
 - Do not put sensitive values in command arguments, repository files, logs, or temporary repo files.
 - Run schema validation after a private YAML change.
 - Call `onboarding confirm <stage>` only after explicit user confirmation.

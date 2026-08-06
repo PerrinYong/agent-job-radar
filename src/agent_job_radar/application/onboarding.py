@@ -6,10 +6,8 @@ from agent_job_radar.infrastructure.db.repository import StateRepository
 from agent_job_radar.infrastructure.workspace import WorkspacePaths, initialize_workspace
 
 
-def initialize_application(
-    workspace: Path | None = None, *, force: bool = False
-) -> tuple[WorkspacePaths, AgentGoal]:
-    paths = initialize_workspace(workspace, force=force)
+def initialize_application(workspace: Path | None = None) -> tuple[WorkspacePaths, AgentGoal]:
+    paths = initialize_workspace(workspace)
     onboarding_path = paths.root / "state" / "onboarding.yaml"
     if not onboarding_path.exists():
         from agent_job_radar.application.conversation import OnboardingService

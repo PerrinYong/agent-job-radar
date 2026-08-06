@@ -5,6 +5,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent_job_radar.config.models import load_app_config
+from agent_job_radar.config.private_profile import load_private_profile
 from agent_job_radar.domain.common import utc_now
 from agent_job_radar.domain.onboarding import (
     ONBOARDING_ORDER,
@@ -105,12 +106,52 @@ def _candidate_fact_counts(workspace: Path) -> dict[str, int]:
     candidate = _read_yaml(workspace / "profile" / "candidate.yaml")
     capabilities = candidate.get("capabilities", {})
     experience = candidate.get("experience", {})
+    resume = workspace / "profile" / "resume.md"
+    resume_text = resume.read_text(encoding="utf-8") if resume.exists() else ""
     return {
         "skills": len(capabilities.get("skills", [])),
         "domains": len(capabilities.get("domains", [])),
         "roles": len(experience.get("roles", [])),
         "projects": len(experience.get("projects", [])),
         "achievements": len(experience.get("achievements", [])),
+        "resume_present": int(bool(resume_text.replace("# Private resume", "").strip())),
+    }
+
+
+def _personal_context_counts(workspace: Path) -> dict[str, int]:
+    bundle = load_private_profile(workspace)
+    working_style = bundle.personality.working_style
+    personality_signals = sum(
+        len(values)
+        for values in (
+            bundle.personality.self_description,
+            working_style.preferred_environment,
+            working_style.collaboration,
+            working_style.decision_style,
+            working_style.communication,
+            bundle.personality.strengths,
+            bundle.personality.growth_areas,
+            bundle.personality.energizers,
+            bundle.personality.drainers,
+        )
+    )
+    pursuit_signals = sum(
+        len(values)
+        for values in (
+            bundle.pursuits.long_term_direction,
+            bundle.pursuits.desired_impact,
+            bundle.pursuits.preferred_problems,
+            bundle.pursuits.learning_goals,
+            bundle.pursuits.lifestyle_goals,
+            bundle.pursuits.success_definition,
+            bundle.pursuits.non_negotiables,
+        )
+    )
+    return {
+        "personality_signals": personality_signals,
+        "pursuit_signals": pursuit_signals,
+        "evidence_sources": len(bundle.evidence.sources),
+        "portfolio_items": len(bundle.portfolio.items),
     }
 
 
@@ -130,7 +171,10 @@ def get_workspace_summary(workspace: Path | None = None) -> WorkspaceSummary:
         onboarding_stage=onboarding.current_stage,
         onboarding_complete=onboarding.is_complete,
         completed_stages=onboarding.completed_stages,
-        profile_fact_counts=_candidate_fact_counts(paths.root),
+        profile_fact_counts={
+            **_candidate_fact_counts(paths.root),
+            **_personal_context_counts(paths.root),
+        },
         target_counts={
             "role_families": len(config.targets.role_families),
             "locations": len(config.targets.locations),
