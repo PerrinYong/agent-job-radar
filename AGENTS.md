@@ -36,6 +36,15 @@ The CLI is the Agent's deterministic tool surface, not a prerequisite the human 
 7. Stop at Policy `ask` or `deny`; never reinterpret it as permission.
 8. Report evidence, unknowns, failures, checkpoints, and the next user decision.
 
+## Report notifications
+
+- Generate and persist the report before attempting any notification.
+- Notification configuration belongs only in the external private workspace.
+- Store only environment-variable names in configuration; never persist secret values.
+- Do not run `notification test` unless the user explicitly requests a real test message.
+- Treat each provider as failure-isolated and report status without raw exception text.
+- Windows Task Scheduler invokes `run once --trigger schedule`; it is only a wake-up mechanism.
+
 ## Conversational onboarding
 
 The stage order is fixed:

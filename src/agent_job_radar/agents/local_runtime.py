@@ -1,11 +1,16 @@
 from pathlib import Path
 
+from agent_job_radar.agents.policies import PolicyEngine
 from agent_job_radar.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
     ApprovalDecision,
     GoalHandle,
 )
+from agent_job_radar.agents.tools import RiskLevel
+from agent_job_radar.application.notification import build_report_notification
+from agent_job_radar.config.models import load_app_config
+from agent_job_radar.config.notifications import load_notification_config
 from agent_job_radar.domain.common import utc_now
 from agent_job_radar.domain.goal import AgentGoal, GoalStatus
 from agent_job_radar.domain.run import (
@@ -19,6 +24,7 @@ from agent_job_radar.domain.run import (
     StepStatus,
 )
 from agent_job_radar.infrastructure.db.repository import StateRepository
+from agent_job_radar.infrastructure.notifications.service import NotificationService
 
 
 class LocalDurableRuntime:
@@ -26,9 +32,15 @@ class LocalDurableRuntime:
 
     STEP_ORDER = (StepKind.OBSERVE, StepKind.PLAN, StepKind.PERSIST, StepKind.REPORT)
 
-    def __init__(self, repository: StateRepository, workspace: Path) -> None:
+    def __init__(
+        self,
+        repository: StateRepository,
+        workspace: Path,
+        notification_service: NotificationService | None = None,
+    ) -> None:
         self.repository = repository
         self.workspace = workspace
+        self.notification_service = notification_service
 
     async def start_goal(self, goal: AgentGoal) -> GoalHandle:
         goal.status = GoalStatus.ACTIVE
@@ -74,6 +86,10 @@ class LocalDurableRuntime:
                     report_path = self._write_report(goal, run, completed)
                     state["report_path"] = report_path
                     step.output_refs.append(report_path)
+                    notification_state = await self._notify_report(
+                        goal, run, Path(report_path)
+                    )
+                    state["notification"] = notification_state
                 step.status = StepStatus.SUCCEEDED
                 step.finished_at = utc_now()
                 self.repository.save_step(step)
@@ -149,18 +165,73 @@ class LocalDurableRuntime:
         path = reports / f"run-{run.run_id}.md"
         mode = "dry-run" if run.dry_run else "control-plane-only"
         body = (
-            "# Agent Job Radar run summary\n\n"
+            "# 求职雷达运行报告\n\n"
+            "## 今日发现\n\n"
+            "### S 级机会\n\n"
+            "当前为 Milestone 0 控制面运行, 尚未接入真实岗位来源。\n\n"
+            "## 匹配原因\n\n"
+            "本轮没有可分析的真实岗位。\n\n"
+            "## 风险与未知\n\n"
+            "- 来源访问: `0`\n"
+            "- 未核实事实: `0`\n"
+            "- 权责与架构决策权: `unknown`\n\n"
+            "## 建议核实\n\n"
+            "真实来源接入后, 此处将列出需要向招聘方确认的问题。\n\n"
+            "## 市场变化\n\n"
+            "本轮没有市场数据。\n\n"
+            "## 执行信息\n\n"
             f"- Goal: `{goal.goal_id}`\n"
             f"- Run: `{run.run_id}`\n"
-            f"- Mode: `{mode}`\n"
-            f"- Completed before report: `{', '.join(completed)}`\n"
-            "- Source access: `0`\n"
-            "- External side effects: `0`\n\n"
-            "Milestone 0 validates the durable control plane. Source collection starts in "
-            "Milestone 1.\n"
+            f"- 模式: `{mode}`\n"
+            f"- 已完成步骤: `{', '.join(completed)}`\n"
+            "- 外部动作: 仅按私有通知配置执行报告投递\n\n"
+            "Milestone 1 将接入 collect → normalize → verify → score, 并沿用同一报告和"
+            "通知链路。\n"
         )
         path.write_text(body, encoding="utf-8")
         return str(path)
+
+    async def _notify_report(
+        self, goal: AgentGoal, run: AgentRun, report_path: Path
+    ) -> dict[str, object]:
+        config = load_notification_config(self.workspace)
+        if not config.enabled:
+            return {"status": "disabled", "deliveries": []}
+        if run.dry_run and not config.send_on_dry_run:
+            return {"status": "skipped_dry_run", "deliveries": []}
+
+        policy_config = load_app_config(self.workspace).policy
+        evaluation = PolicyEngine(policy_config).evaluate(
+            RiskLevel.SEND_NOTIFICATION,
+            goal.autonomy_level,
+        )
+        if evaluation.result is not PolicyResult.ALLOW:
+            return {
+                "status": f"policy_{evaluation.result.value}",
+                "deliveries": [],
+            }
+
+        service = self.notification_service or NotificationService(config)
+        message = build_report_notification(config, run, report_path)
+        deliveries = await service.send(message)
+        serialized = [delivery.model_dump(mode="json") for delivery in deliveries]
+        for delivery in deliveries:
+            self.repository.append_audit(
+                "notification.delivery",
+                {
+                    "channel_id": delivery.channel_id,
+                    "provider": delivery.provider,
+                    "success": delivery.success,
+                    "error_code": delivery.error_code,
+                },
+                run_id=run.run_id,
+            )
+        status = (
+            "delivered"
+            if deliveries and all(item.success for item in deliveries)
+            else "degraded"
+        )
+        return {"status": status, "deliveries": serialized}
 
     async def resume(self, run_id: str, decision: ApprovalDecision) -> AgentRunResult:
         run = self.repository.get_run(run_id)
@@ -182,4 +253,3 @@ class LocalDurableRuntime:
         run.finished_at = utc_now()
         self.repository.save_run(run)
         self.repository.append_audit("run.cancelled", {}, run_id=run.run_id)
-

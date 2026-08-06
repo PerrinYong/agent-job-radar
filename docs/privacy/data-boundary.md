@@ -19,3 +19,8 @@ provider. Information typed into a ChatGPT/Codex conversation is handled under t
 service and account's data controls. Conversational onboarding must disclose this before
 collecting profile data, minimize sensitive fields, and offer a compatible local-model
 path when stronger locality is required.
+
+Report notifications are explicit external transfers. Once enabled, the selected report
+content leaves the local workspace and is governed by the destination provider. Secrets
+remain environment references; delivery logs contain channel IDs and safe error codes,
+not SMTP passwords, webhook URLs, bot tokens, or raw provider exceptions.

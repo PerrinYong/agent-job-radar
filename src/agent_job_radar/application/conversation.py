@@ -5,6 +5,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent_job_radar.config.models import load_app_config
+from agent_job_radar.config.notifications import load_notification_config
 from agent_job_radar.config.private_profile import load_private_profile
 from agent_job_radar.domain.common import utc_now
 from agent_job_radar.domain.onboarding import (
@@ -30,6 +31,8 @@ class WorkspaceSummary(BaseModel):
     target_counts: dict[str, int] = Field(default_factory=dict)
     constraint_counts: dict[str, int] = Field(default_factory=dict)
     enabled_source_count: int
+    notifications_enabled: bool
+    notification_channel_count: int
     policy_version: str
     goal_id: str | None
     goal_status: str | None
@@ -159,6 +162,7 @@ def get_workspace_summary(workspace: Path | None = None) -> WorkspaceSummary:
     paths: WorkspacePaths = require_workspace(workspace)
     onboarding = OnboardingService(paths.root).load()
     config = load_app_config(paths.root)
+    notification_config = load_notification_config(paths.root)
     repository = StateRepository(paths.database)
     try:
         repository.initialize()
@@ -186,6 +190,8 @@ def get_workspace_summary(workspace: Path | None = None) -> WorkspaceSummary:
             "unknown": len(config.constraints.unknown),
         },
         enabled_source_count=len(config.sources.enabled),
+        notifications_enabled=notification_config.enabled,
+        notification_channel_count=len(notification_config.channels),
         policy_version=config.policy.version,
         goal_id=goal.goal_id if goal else None,
         goal_status=goal.status.value if goal else None,

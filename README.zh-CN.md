@@ -73,9 +73,11 @@ Agent 应依次完成隐私确认、画像、目标、约束、来源、权限�
 已经实现：仓库外私有工作区、结构化配置、Goal/Run/Step、SQLite、策略与审批边界、
 checkpoint、运行报告、CLI、隐私检查和审计记录。
 
-尚未实现：真实网络来源采集、长期后台进程、LLM 匹配分析、通知投递和动态 Web
-看板。因此当前的 `start --dry-run` 验证的是控制面，不会抓取岗位。路线图能力不会被
-描述成现成功能。
+已经实现报告后的 Gmail/Outlook SMTP、飞书和 Telegram 通知 Provider，以及适合
+Windows Task Scheduler 的 one-shot Run 入口。
+
+尚未实现：真实网络来源采集、内置长期后台进程、LLM 匹配分析和动态 Web 看板。因此
+当前的 `start --dry-run` 验证的是控制面，不会抓取岗位。路线图能力不会被描述成现成功能。
 
 ## 开发和诊断
 
@@ -99,6 +101,7 @@ uv run agent-job-radar doctor
 
 - 使用者：[人类控制面](docs/control-plane.zh-CN.md)
 - 会话入口：[ChatGPT/Codex 会话工作流](docs/chat-workflow.zh-CN.md)
+- 报告通知：[邮件、飞书、Telegram 与 Windows 调度](docs/notifications.zh-CN.md)
 - Agent：[Agent 操作契约](AGENTS.md)
 - 开发者：[已实现架构](docs/development/architecture.md)
 - 隐私：[数据边界](docs/privacy/data-boundary.md)

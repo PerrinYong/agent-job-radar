@@ -1,17 +1,26 @@
+import asyncio
+import json
 import webbrowser
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from agent_job_radar import __version__
+from agent_job_radar.agents.policies import PolicyEngine
+from agent_job_radar.agents.tools import RiskLevel
 from agent_job_radar.application.control import ControlService
 from agent_job_radar.application.conversation import OnboardingService, get_workspace_summary
 from agent_job_radar.application.doctor import run_doctor
 from agent_job_radar.application.onboarding import initialize_application
+from agent_job_radar.config.models import load_app_config
+from agent_job_radar.config.notifications import load_notification_config
 from agent_job_radar.domain.goal import GoalStatus
 from agent_job_radar.domain.onboarding import OnboardingStage
 from agent_job_radar.domain.run import RunTrigger
+from agent_job_radar.infrastructure.notifications.base import NotificationMessage
+from agent_job_radar.infrastructure.notifications.service import NotificationService
 from agent_job_radar.infrastructure.workspace import UnsafeWorkspaceError
 
 app = typer.Typer(
@@ -24,11 +33,13 @@ run_app = typer.Typer(help="Run control-plane wake-ups.")
 source_app = typer.Typer(help="Inspect configured source contracts.")
 workspace_app = typer.Typer(help="Inspect sanitized private-workspace state for an Agent.")
 onboarding_app = typer.Typer(help="Persist conversational onboarding confirmations.")
+notification_app = typer.Typer(help="Inspect and explicitly test report notifications.")
 app.add_typer(agent_app, name="agent")
 app.add_typer(run_app, name="run")
 app.add_typer(source_app, name="source")
 app.add_typer(workspace_app, name="workspace")
 app.add_typer(onboarding_app, name="onboarding")
+app.add_typer(notification_app, name="notification")
 
 WorkspaceOption = Annotated[
     Path | None,
@@ -95,22 +106,28 @@ def start_command(
 @app.command("scan")
 def scan_command(workspace: WorkspaceOption = None) -> None:
     """Compatibility entry point for a single control-plane run."""
-    _run_once(workspace, dry_run=False)
+    _run_once(workspace, dry_run=False, trigger=RunTrigger.MANUAL)
 
 
 @run_app.command("once")
 def run_once_command(
     workspace: WorkspaceOption = None,
     dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    trigger: Annotated[
+        RunTrigger,
+        typer.Option(help="Run trigger; schedulers should use 'schedule'."),
+    ] = RunTrigger.MANUAL,
 ) -> None:
     """Execute one immediate wake-up."""
-    _run_once(workspace, dry_run=dry_run)
+    _run_once(workspace, dry_run=dry_run, trigger=trigger)
 
 
-def _run_once(workspace: Path | None, *, dry_run: bool) -> None:
+def _run_once(
+    workspace: Path | None, *, dry_run: bool, trigger: RunTrigger
+) -> None:
     service = ControlService(workspace)
     try:
-        result = service.run_once(dry_run=dry_run)
+        result = service.run_once(dry_run=dry_run, trigger=trigger)
         typer.echo(f"Run {result.run.run_id}: {result.run.status.value}")
         typer.echo(f"Checkpointed steps: {', '.join(result.completed_steps)}")
         if result.report_path:
@@ -216,6 +233,11 @@ def workspace_status_command(
     typer.echo(f"Target roles: {summary.target_counts['role_families']}")
     typer.echo(f"Hard constraints: {summary.constraint_counts['hard']}")
     typer.echo(f"Enabled sources: {summary.enabled_source_count}")
+    typer.echo(
+        "Notifications: "
+        f"{'enabled' if summary.notifications_enabled else 'disabled'} "
+        f"({summary.notification_channel_count} channels)"
+    )
     typer.echo(f"Goal: {summary.goal_status or 'not created'}")
     typer.echo(f"Next action: {summary.next_action}")
 
@@ -252,6 +274,94 @@ def onboarding_confirm_command(
     typer.echo(f"Confirmed: {stage.value}")
     typer.echo(f"Next stage: {state.current_stage.value}")
     typer.echo(f"Onboarding complete: {str(state.is_complete).lower()}")
+
+
+@notification_app.command("status")
+def notification_status_command(
+    workspace: WorkspaceOption = None,
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Show provider readiness without exposing credentials or webhook URLs."""
+    from agent_job_radar.infrastructure.workspace import require_workspace
+
+    paths = require_workspace(workspace)
+    config = load_notification_config(paths.root)
+    service = NotificationService(config)
+    channels = service.status()
+    payload = {
+        "enabled": config.enabled,
+        "send_on_dry_run": config.send_on_dry_run,
+        "channels": channels,
+    }
+    if json_output:
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    typer.echo(f"Enabled: {str(config.enabled).lower()}")
+    typer.echo(f"Send on dry-run: {str(config.send_on_dry_run).lower()}")
+    if not channels:
+        typer.echo("Channels: none")
+    for channel in channels:
+        typer.echo(
+            f"{channel['channel_id']}\t{channel['provider']}\t"
+            f"{'ready' if channel['ready'] else channel['detail']}"
+        )
+
+
+@notification_app.command("test")
+def notification_test_command(workspace: WorkspaceOption = None) -> None:
+    """Send a test message after the user explicitly requests this external action."""
+    from agent_job_radar.infrastructure.workspace import require_workspace
+
+    paths = require_workspace(workspace)
+    config = load_notification_config(paths.root)
+    if not config.enabled:
+        typer.echo("ERROR: Notifications are disabled", err=True)
+        raise typer.Exit(2)
+    control = ControlService(paths.root)
+    try:
+        goal = control.current_goal()
+        evaluation = PolicyEngine(load_app_config(paths.root).policy).evaluate(
+            RiskLevel.SEND_NOTIFICATION, goal.autonomy_level
+        )
+        if evaluation.result.value != "allow":
+            typer.echo(
+                f"ERROR: Notification policy result is {evaluation.result.value}",
+                err=True,
+            )
+            raise typer.Exit(2)
+        service = NotificationService(config)
+        timestamp = datetime.now().astimezone().isoformat()
+        message = NotificationMessage(
+            run_id="notification-test",
+            subject=f"{config.subject_prefix} 通知测试",
+            text_body=f"Agent Job Radar 通知链路测试。\n\n时间: {timestamp}",
+            html_body=None,
+            report_path="",
+        )
+        results = asyncio.run(service.send(message))
+        if not results:
+            typer.echo("ERROR: No enabled notification channels", err=True)
+            raise typer.Exit(2)
+        failed = False
+        for result in results:
+            control.repository.append_audit(
+                "notification.test",
+                {
+                    "channel_id": result.channel_id,
+                    "provider": result.provider,
+                    "success": result.success,
+                    "error_code": result.error_code,
+                },
+            )
+            typer.echo(
+                f"{result.channel_id}\t{result.provider}\t"
+                f"{'sent' if result.success else result.error_code}"
+            )
+            failed = failed or not result.success
+        if failed:
+            raise typer.Exit(1)
+    finally:
+        control.close()
 
 
 @app.command("open")

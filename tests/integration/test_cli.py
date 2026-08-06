@@ -18,6 +18,24 @@ def test_milestone_zero_acceptance_commands(tmp_path: Path) -> None:
     onboarding = runner.invoke(
         app, ["onboarding", "status", "--json", "--workspace", str(workspace)]
     )
+    notifications = runner.invoke(
+        app, ["notification", "status", "--json", "--workspace", str(workspace)]
+    )
+    notification_test = runner.invoke(
+        app, ["notification", "test", "--workspace", str(workspace)]
+    )
+    scheduled = runner.invoke(
+        app,
+        [
+            "run",
+            "once",
+            "--trigger",
+            "schedule",
+            "--dry-run",
+            "--workspace",
+            str(workspace),
+        ],
+    )
     started = runner.invoke(app, ["start", "--dry-run", "--workspace", str(workspace)])
     status = runner.invoke(app, ["agent", "status", "--workspace", str(workspace)])
     doctor = runner.invoke(app, ["doctor", "--workspace", str(workspace)])
@@ -27,6 +45,15 @@ def test_milestone_zero_acceptance_commands(tmp_path: Path) -> None:
     assert json.loads(workspace_status.output)["onboarding_stage"] == "privacy"
     assert onboarding.exit_code == 0, onboarding.output
     assert json.loads(onboarding.output)["completed_stages"] == []
+    assert notifications.exit_code == 0, notifications.output
+    assert json.loads(notifications.output) == {
+        "enabled": False,
+        "send_on_dry_run": False,
+        "channels": [],
+    }
+    assert notification_test.exit_code == 2
+    assert "Notifications are disabled" in notification_test.output
+    assert scheduled.exit_code == 0, scheduled.output
     assert started.exit_code == 0, started.output
     assert "completed" in started.output
     assert status.exit_code == 0, status.output

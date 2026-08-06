@@ -8,6 +8,7 @@
 
 - [已实现架构](development/architecture.md)
 - [数据边界](privacy/data-boundary.md)
+- [报告与通知](notifications.zh-CN.md)
 - [安全策略](../SECURITY.md)
 - [Agent 操作契约](../AGENTS.md)
 

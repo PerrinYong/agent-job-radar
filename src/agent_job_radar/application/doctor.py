@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_job_radar.config.models import load_app_config
+from agent_job_radar.config.notifications import load_notification_config
 from agent_job_radar.config.private_profile import load_private_profile
 from agent_job_radar.infrastructure.db.repository import CURRENT_SCHEMA_REVISION, StateRepository
 from agent_job_radar.infrastructure.workspace import (
@@ -55,6 +56,13 @@ def run_doctor(workspace: Path | None = None) -> list[CheckResult]:
         results.append(CheckResult("configuration", True, "Schemas validated"))
     except Exception as exc:
         results.append(CheckResult("configuration", False, type(exc).__name__))
+    try:
+        load_notification_config(paths.root)
+        results.append(CheckResult("notification-configuration", True, "Schema validated"))
+    except Exception as exc:
+        results.append(
+            CheckResult("notification-configuration", False, type(exc).__name__)
+        )
 
     missing_profile_files = [
         name for name in PRIVATE_PROFILE_FILES if not (paths.root / name).is_file()

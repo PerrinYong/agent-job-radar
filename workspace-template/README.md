@@ -31,4 +31,5 @@ Agent Job Radar/
 
 Public schemas live in `src/agent_job_radar/domain/` and `src/agent_job_radar/config/`.
 Re-running `init` creates missing files but never overwrites existing personal values.
-
+Notification credentials are not workspace values: configuration references environment-variable
+names, while SMTP passwords, webhooks, and bot tokens stay outside YAML and Git.

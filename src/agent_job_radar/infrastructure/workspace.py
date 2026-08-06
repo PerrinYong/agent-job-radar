@@ -157,7 +157,14 @@ def initialize_workspace(path: Path | None = None) -> WorkspacePaths:
             "submit_application": "deny",
             "modify_security_policy": "deny",
         },
-        "notifications.yaml": {"enabled": False, "channels": []},
+        "notifications.yaml": {
+            "schema_version": "1",
+            "enabled": False,
+            "send_on_dry_run": False,
+            "subject_prefix": "[Agent Job Radar]",
+            "report_title": "求职雷达运行报告",
+            "channels": [],
+        },
         "scoring.yaml": {
             "fit_weights": {
                 "direction": 25,
