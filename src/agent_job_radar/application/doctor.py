@@ -5,7 +5,7 @@ from pathlib import Path
 from agent_job_radar.config.models import load_app_config
 from agent_job_radar.config.notifications import load_notification_config
 from agent_job_radar.config.private_profile import load_private_profile
-from agent_job_radar.infrastructure.db.repository import CURRENT_SCHEMA_REVISION, StateRepository
+from agent_job_radar.infrastructure.state import StateStore
 from agent_job_radar.infrastructure.workspace import (
     DIRECTORIES,
     PRIVATE_PROFILE_FILES,
@@ -82,19 +82,6 @@ def run_doctor(workspace: Path | None = None) -> list[CheckResult]:
     except Exception as exc:
         results.append(CheckResult("private-profile-schema", False, type(exc).__name__))
 
-    repository = StateRepository(paths.database)
-    try:
-        repository.initialize()
-        passed, detail = repository.health_check()
-        results.append(CheckResult("database", passed, detail))
-        revision = repository.schema_revision()
-        results.append(
-            CheckResult(
-                "database-revision",
-                revision == CURRENT_SCHEMA_REVISION,
-                revision or "missing",
-            )
-        )
-    finally:
-        repository.close()
+    passed, detail = StateStore(paths.root).health_check()
+    results.append(CheckResult("goal-state", passed, detail))
     return results

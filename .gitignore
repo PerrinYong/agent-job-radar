@@ -17,6 +17,9 @@ build/
 !.env.example
 *.pem
 *.key
+*.sqlite
+*.sqlite3
+*.db
 
 # Private Agent Job Radar data must never enter this repository
 AgentJobRadar/

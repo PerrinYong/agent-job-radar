@@ -10,7 +10,7 @@ implemented capabilities from roadmap capabilities. Explain user outcomes before
 frameworks. `AGENTS.md` is the project entry point and must stay concise enough to load reliably.
 
 All fixtures and examples must be visibly synthetic. Never commit a private workspace,
-resume, contact detail, cookie, token, SQLite database, report, or local absolute path.
+resume, contact detail, cookie, token, private state file, report, or local absolute path.
 
 Before submitting a change, run:
 

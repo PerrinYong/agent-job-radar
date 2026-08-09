@@ -2,7 +2,7 @@ from pathlib import Path
 
 from agent_job_radar.domain.goal import AgentGoal
 from agent_job_radar.domain.onboarding import OnboardingState
-from agent_job_radar.infrastructure.db.repository import StateRepository
+from agent_job_radar.infrastructure.state import StateStore
 from agent_job_radar.infrastructure.workspace import WorkspacePaths, initialize_workspace
 
 
@@ -13,14 +13,12 @@ def initialize_application(workspace: Path | None = None) -> tuple[WorkspacePath
         from agent_job_radar.application.conversation import OnboardingService
 
         OnboardingService(paths.root).save(OnboardingState())
-    repository = StateRepository(paths.database)
-    try:
-        repository.initialize()
-        goal = repository.get_current_goal()
-        if goal is None:
-            goal = AgentGoal()
-            repository.save_goal(goal)
-            repository.append_audit("workspace.initialized", {"schema_version": "1"})
-        return paths, goal
-    finally:
-        repository.close()
+    state = StateStore(paths.root)
+    goal = state.load_goal()
+    if goal is None:
+        goal = AgentGoal()
+        state.append_audit("workspace.initialized", {"schema_version": "1"})
+    elif not state.goal_path.exists():
+        state.append_audit("goal.migrated_from_sqlite", {"schema_version": "1"})
+    state.save_goal(goal)
+    return paths, goal

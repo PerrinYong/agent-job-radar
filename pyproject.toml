@@ -18,11 +18,9 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "alembic>=1.14,<2",
   "httpx>=0.28,<1",
   "pydantic>=2.10,<3",
   "PyYAML>=6.0,<7",
-  "sqlalchemy>=2.0,<3",
   "typer>=0.15,<1",
 ]
 
@@ -30,7 +28,6 @@ dependencies = [
 dev = [
   "mypy>=1.14,<2",
   "pytest>=8.3,<9",
-  "pytest-cov>=6,<7",
   "ruff>=0.9,<1",
   "types-PyYAML>=6.0,<7",
 ]

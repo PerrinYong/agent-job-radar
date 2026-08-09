@@ -20,7 +20,10 @@ Agent Job Radar/
 │  ├─ sources.yaml        permitted discovery sources and domains
 │  ├─ policy.yaml         autonomy and approval rules
 │  └─ notifications.yaml  notification policy
-├─ state/                 minimal Goal, onboarding and audit state
+├─ state/
+│  ├─ goal.yaml           current human Goal
+│  ├─ onboarding.yaml     confirmed onboarding areas
+│  └─ audit.jsonl         minimal safety-relevant event trail
 ├─ snapshots/             raw evidence snapshots
 ├─ reports/               private reports
 ├─ imports/               manually imported job material

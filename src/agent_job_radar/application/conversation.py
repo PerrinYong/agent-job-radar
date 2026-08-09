@@ -13,7 +13,7 @@ from agent_job_radar.domain.onboarding import (
     OnboardingStage,
     OnboardingState,
 )
-from agent_job_radar.infrastructure.db.repository import StateRepository
+from agent_job_radar.infrastructure.state import StateStore
 from agent_job_radar.infrastructure.workspace import WorkspacePaths, require_workspace
 
 
@@ -165,12 +165,7 @@ def get_workspace_summary(workspace: Path | None = None) -> WorkspaceSummary:
     onboarding = OnboardingService(paths.root).load()
     config = load_app_config(paths.root)
     notification_config = load_notification_config(paths.root)
-    repository = StateRepository(paths.database)
-    try:
-        repository.initialize()
-        goal = repository.get_current_goal()
-    finally:
-        repository.close()
+    goal = StateStore(paths.root).load_goal()
     return WorkspaceSummary(
         workspace=str(paths.root),
         suggested_stage=onboarding.suggested_stage,

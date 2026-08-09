@@ -42,7 +42,7 @@ def test_milestone_zero_acceptance_commands(tmp_path: Path) -> None:
     assert status.exit_code == 0, status.output
     assert "Objective:" in status.output
     assert doctor.exit_code == 0, doctor.output
-    assert "PASS database" in doctor.output
+    assert "PASS goal-state" in doctor.output
     assert "PASS private-profile-layout" in doctor.output
     assert "PASS private-profile-schema" in doctor.output
 

@@ -1,2 +1,1 @@
-"""User and external-agent interfaces."""
-
+"""Optional deterministic tool interfaces."""

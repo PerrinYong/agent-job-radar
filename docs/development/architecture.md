@@ -38,7 +38,7 @@ repeatability or scale creates a demonstrated need.
 | `application/` | initialization, status summaries, Goal changes, report composition |
 | `config/` | private YAML schemas and loading |
 | `domain/` | small framework-independent profile, onboarding, and Goal models |
-| `infrastructure/` | private workspace, minimal SQLite state, notification providers |
+| `infrastructure/` | private workspace, small file-backed state, notification providers |
 | `interfaces/cli/` | optional deterministic commands the Agent may call |
 
 There is deliberately no Python `AgentRuntime`, fixed Agent loop, scheduler, source registry, or

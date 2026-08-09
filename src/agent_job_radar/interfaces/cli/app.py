@@ -8,18 +8,18 @@ from typing import Annotated
 import typer
 
 from agent_job_radar import __version__
-from agent_job_radar.application.control import ControlService
 from agent_job_radar.application.conversation import OnboardingService, get_workspace_summary
 from agent_job_radar.application.doctor import run_doctor
+from agent_job_radar.application.goal import GoalService
 from agent_job_radar.application.notification import build_report_notification
 from agent_job_radar.application.onboarding import initialize_application
 from agent_job_radar.config.notifications import load_notification_config
 from agent_job_radar.domain.common import new_id
 from agent_job_radar.domain.goal import GoalStatus
 from agent_job_radar.domain.onboarding import OnboardingStage
-from agent_job_radar.infrastructure.db.repository import StateRepository
 from agent_job_radar.infrastructure.notifications.base import NotificationMessage
 from agent_job_radar.infrastructure.notifications.service import NotificationService
+from agent_job_radar.infrastructure.state import StateStore
 from agent_job_radar.infrastructure.workspace import (
     UnsafeWorkspaceError,
     WorkspacePaths,
@@ -79,34 +79,22 @@ def init_command(workspace: WorkspaceOption = None) -> None:
 @goal_app.command("status")
 def goal_status_command(workspace: WorkspaceOption = None) -> None:
     """Show the persisted Goal; this does not start or invoke an Agent."""
-    service = ControlService(workspace)
-    try:
-        goal = service.current_goal()
-        typer.echo(f"Goal: {goal.goal_id}")
-        typer.echo(f"Status: {goal.status.value}")
-        typer.echo(f"Objective: {goal.objective}")
-    finally:
-        service.close()
+    goal = GoalService(workspace).current()
+    typer.echo(f"Goal: {goal.goal_id}")
+    typer.echo(f"Status: {goal.status.value}")
+    typer.echo(f"Objective: {goal.objective}")
 
 
 @goal_app.command("pause")
 def goal_pause_command(workspace: WorkspaceOption = None) -> None:
-    service = ControlService(workspace)
-    try:
-        goal = service.set_goal_status(GoalStatus.PAUSED)
-        typer.echo(f"Goal paused: {goal.goal_id}")
-    finally:
-        service.close()
+    goal = GoalService(workspace).set_status(GoalStatus.PAUSED)
+    typer.echo(f"Goal paused: {goal.goal_id}")
 
 
 @goal_app.command("resume")
 def goal_resume_command(workspace: WorkspaceOption = None) -> None:
-    service = ControlService(workspace)
-    try:
-        goal = service.set_goal_status(GoalStatus.ACTIVE)
-        typer.echo(f"Goal resumed: {goal.goal_id}")
-    finally:
-        service.close()
+    goal = GoalService(workspace).set_status(GoalStatus.ACTIVE)
+    typer.echo(f"Goal resumed: {goal.goal_id}")
 
 
 @app.command("doctor")
@@ -273,25 +261,21 @@ def _send_and_audit(
     if not results:
         typer.echo("ERROR: No enabled notification channels", err=True)
         raise typer.Exit(2)
-    repository = StateRepository(paths.database)
-    try:
-        repository.initialize()
-        for result in results:
-            repository.append_audit(
-                event_type,
-                {
-                    "channel_id": result.channel_id,
-                    "provider": result.provider,
-                    "success": result.success,
-                    "error_code": result.error_code,
-                },
-            )
-            typer.echo(
-                f"{result.channel_id}\t{result.provider}\t"
-                f"{'sent' if result.success else result.error_code}"
-            )
-    finally:
-        repository.close()
+    state = StateStore(paths.root)
+    for result in results:
+        state.append_audit(
+            event_type,
+            {
+                "channel_id": result.channel_id,
+                "provider": result.provider,
+                "success": result.success,
+                "error_code": result.error_code,
+            },
+        )
+        typer.echo(
+            f"{result.channel_id}\t{result.provider}\t"
+            f"{'sent' if result.success else result.error_code}"
+        )
     if any(not result.success for result in results):
         raise typer.Exit(1)
 

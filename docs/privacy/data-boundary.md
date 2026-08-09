@@ -1,8 +1,8 @@
 # Data boundary
 
-Public source code contains schemas and synthetic examples only. `agent-job-radar init`
+Public source code contains schemas and empty synthetic defaults only. `agent-job-radar init`
 creates the private workspace outside the current Git repository and refuses an unsafe
-location. The workspace contains profiles, configuration, SQLite state, snapshots,
+location. The workspace contains profiles, configuration, small state files, snapshots,
 reports, imports, logs, and cache files.
 
 The repository commits `workspace-template/`, Pydantic schemas, and documentation of the
@@ -10,9 +10,10 @@ shape. The real values for resume, personality, pursuits, targets, constraints, 
 portfolio, feedback, reports, and state belong only to the external workspace. Re-running
 initialization is additive and must never overwrite an existing personal file.
 
-Secrets do not belong in YAML or SQLite. Notification configuration stores environment-variable
-names, never SMTP authorization codes, bot tokens, or webhook URLs. Audit events store identifiers
-and safe status metadata, not resumes, raw reports, credentials, or provider exception text.
+Secrets do not belong in workspace configuration or state files. Notification configuration
+stores environment-variable names, never SMTP authorization codes, bot tokens, or webhook URLs.
+Audit events store identifiers and safe status metadata, not resumes, raw reports, credentials,
+or provider exception text.
 
 "Local-first" describes file persistence, not the transport policy of an external model
 provider. Information typed into a ChatGPT/Codex conversation is handled under that

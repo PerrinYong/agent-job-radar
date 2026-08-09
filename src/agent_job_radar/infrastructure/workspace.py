@@ -33,10 +33,6 @@ class WorkspacePaths:
     root: Path
 
     @property
-    def database(self) -> Path:
-        return self.root / "state" / "agent-job-radar.sqlite"
-
-    @property
     def marker(self) -> Path:
         return self.root / ".agent-job-radar-workspace"
 
